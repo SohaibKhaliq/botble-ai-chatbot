@@ -24,7 +24,7 @@ AdminHelper::registerRoutes(function (): void {
                 ->parameters(['' => 'trevora_chatbot_entry']);
 
             Route::group(['prefix' => 'leads', 'as' => 'leads.', 'permission' => 'trevora-chatbot.leads'], function (): void {
-                Route::get('/', [ChatbotLeadController::class, 'index'])->name('index');
+                Route::match(['GET', 'POST'], '/', [ChatbotLeadController::class, 'index'])->name('index');
                 Route::get('{lead}/edit', [ChatbotLeadController::class, 'edit'])->name('edit');
                 Route::put('{lead}', [ChatbotLeadController::class, 'update'])->name('update');
                 Route::delete('{lead}', [ChatbotLeadController::class, 'destroy'])->name('destroy');
