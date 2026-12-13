@@ -213,11 +213,17 @@ class ChatbotHelper
 
     public static function seedDefaults(): void
     {
+        if (setting('trevora_chatbot_seeded') === '1') {
+            return;
+        }
+
         if (! Schema::hasTable('trevora_chatbot_entries')) {
             return;
         }
 
         if (ChatbotEntry::query()->exists()) {
+            Setting::set(['trevora_chatbot_seeded' => '1'])->save();
+
             return;
         }
 
@@ -253,9 +259,9 @@ class ChatbotHelper
             }
         }
 
-        if ($values) {
-            Setting::set($values)->save();
-        }
+        $values['trevora_chatbot_seeded'] = '1';
+
+        Setting::set($values)->save();
     }
 
     protected static function assetContents(string $relativePath): string

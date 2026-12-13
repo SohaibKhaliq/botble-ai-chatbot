@@ -9,6 +9,7 @@ use Botble\Base\Supports\DashboardMenuItem;
 use Botble\Base\Supports\ServiceProvider;
 use Botble\Base\Traits\LoadAndPublishDataTrait;
 use Botble\Setting\PanelSections\SettingOthersPanelSection;
+use Botble\TrevoraChatbot\Supports\ChatbotHelper;
 use Illuminate\Foundation\Application;
 
 class TrevoraChatbotServiceProvider extends ServiceProvider
@@ -28,6 +29,14 @@ class TrevoraChatbotServiceProvider extends ServiceProvider
             ->publishAssets();
 
         $this->app->booted(fn (Application $app) => $app->register(HookServiceProvider::class));
+
+        // Activation can run before the plugin tables exist, so seed lazily
+        // on boot as well. seedDefaults() is a no-op once seeded.
+        try {
+            ChatbotHelper::seedDefaults();
+        } catch (\Throwable) {
+            // Never let seeding break a page load.
+        }
 
         DashboardMenu::default()->beforeRetrieving(function (): void {
             DashboardMenu::make()
