@@ -15,7 +15,7 @@ Built by [Sohaib Khaliq](https://sohaibkhaliq.com) ([ZentaCode](https://zentacod
 - **Admin-editable everything** — knowledge entries, packages, contact details, working hours, welcome messages, bot name, color, fallback text, Gemini toggle and model. Nothing visitor-facing is hardcoded.
 - **Action buttons** — WhatsApp, Call, Free consultation and Leave-my-details buttons under answers.
 - **Zero build step** — widget CSS/JS ship inside the plugin and are inlined at render time; no asset publishing needed after deploy.
-- **Safe by design** — the widget renders inside a try/catch footer hook, so a chatbot failure can never break your site footer. The Gemini API key lives in server environment variables, never in the database or code.
+- **Safe by design** — the widget renders inside a try/catch footer hook, so a chatbot failure can never break your site footer. The Gemini API key can live in server environment variables (recommended) or be saved from the admin settings page; it is never in code.
 
 ## Requirements
 
@@ -47,16 +47,16 @@ git clone https://github.com/SohaibKhaliq/botble-ai-chatbot.git trevora-chatbot
 ### Enable Gemini (optional, recommended)
 
 1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. Set it as a server environment variable named **`GEMINI_API_KEY`**:
-   - Plain hosting: add `GEMINI_API_KEY=your-key` to your `.env` file.
-   - Coolify: open your app → Environment Variables → add `GEMINI_API_KEY` (Production and Preview), then redeploy.
-3. In **Admin → Settings → Trevora Chatbot**, keep **Use Gemini AI to compose answers** on and choose a model (default `gemini-3.5-flash-lite`; `gemini-3.8-flash` also works). If the configured model id is retired, the plugin retries once on `gemini-3.8-flash` automatically.
+2. Give the key to the plugin in either of two ways:
+   - **From the admin panel (quickest):** open **Trevora Chatbot → Customize Chatbot** in the sidebar (or Settings → Trevora Chatbot), paste the key into **Gemini API key**, and save. The field stays blank afterwards — saving other settings with it blank keeps the saved key.
+   - **From server environment variables (recommended for production):** set **`GEMINI_API_KEY`** — add `GEMINI_API_KEY=your-key` to `.env`, or in Coolify open your app → Environment Variables → add `GEMINI_API_KEY` (Production and Preview), then redeploy. A key saved in the admin panel takes priority over the environment variable.
+3. On the same settings page, keep **Use Gemini AI to compose answers** on and choose a model (default `gemini-3.5-flash-lite`; `gemini-3.8-flash` also works). If the configured model id is retired, the plugin retries once on `gemini-3.8-flash` automatically.
 
 > Cost note: each question sends only the most relevant knowledge entries (not your whole site), so token usage stays small. The Gemini free tier is rate-limited and Google may use free-tier data to improve its products; use a paid tier if your visitors' questions are sensitive.
 
 ## Configuration
 
-All settings live in **Admin → Settings → Trevora Chatbot**:
+All settings live in **Admin → Settings → Trevora Chatbot** — the same page is also one click away in the admin sidebar under **Trevora Chatbot → Customize Chatbot**, next to Knowledge Base and Chatbot Leads:
 
 | Setting | What it does |
 | --- | --- |
@@ -66,7 +66,9 @@ All settings live in **Admin → Settings → Trevora Chatbot**:
 | Welcome message (EN / AR) | First message visitors see. |
 | Show package prices in chatbot answers | On: bot quotes prices. Off: bot lists features only and offers a free discovery call. |
 | Use Gemini AI to compose answers | On: Gemini composes answers from the knowledge base. Off: rule engine only. |
-| Gemini model | Model id, e.g. `gemini-3.5-flash-lite`. The API key itself is never stored here. |
+| Gemini model | Model id, e.g. `gemini-3.5-flash-lite`. |
+| Gemini API key | Paste a key to use it immediately, or leave empty to use the `GEMINI_API_KEY` server environment variable. Blank on save keeps the saved key. |
+| Quick-reply chips (EN / AR) | One chip per line: `Label \| Message`. Shown under the welcome message. |
 | Package name / price / features (×3) | The three packages the bot quotes. Features: one per line. |
 | Phone, WhatsApp link, Email, Careers email | Contact facts used in answers and action buttons. |
 | Office address, Working hours | Used in location/hours answers. |
@@ -113,7 +115,7 @@ The plugin ships with Trevora Media's knowledge (services, packages, FAQs) as wo
 ### Widget look and quick replies
 
 - Colors: the **Primary color** setting drives the launcher and accents.
-- Quick-reply chips: edit `quick_replies` / `quick_replies_ar` in `config/knowledge.php`.
+- Quick-reply chips: edit them directly in Settings (one `Label | Message` per line, English and Arabic); `quick_replies` / `quick_replies_ar` in `config/knowledge.php` are only the install-time defaults.
 - Deeper styling: `public/css/chatbot.css` and `public/js/chatbot.js` are single-source files inlined by the widget view (`resources/views/widget.blade.php`).
 
 ### Leads
@@ -140,7 +142,7 @@ Public endpoints (registered under your theme routes, JSON + CSRF protected):
 ## Troubleshooting
 
 - **Widget does not appear** — confirm the plugin is activated and "Enable chatbot" is on; your theme must render `Theme::footer()` (the `THEME_FRONT_FOOTER` filter). Hard-refresh in a fresh tab after deploys.
-- **Bot answers but never uses Gemini** — check `GEMINI_API_KEY` is set in the server environment (redeploy after adding it in Coolify), the Gemini toggle is on, and the model id is current. Failures are logged as `Trevora chatbot Gemini ...` warnings in `storage/logs/laravel.log`; the rule engine keeps answering meanwhile.
+- **Bot answers but never uses Gemini** — check a key is saved in Settings or `GEMINI_API_KEY` is set in the server environment (redeploy after adding it in Coolify), the Gemini toggle is on, and the model id is current. Failures are logged as `Trevora chatbot Gemini ...` warnings in `storage/logs/laravel.log`; the rule engine keeps answering meanwhile.
 - **Knowledge Base is empty after activation** — load any frontend page once; seeding runs on boot. If it stays empty, check the `trevora_chatbot_entries` table exists (activation runs migrations).
 - **Leads list shows a DataTables Ajax error** — fixed in v1.0.1+ (the leads index route accepts POST). Update the plugin files and redeploy.
 - **Prices should not be quoted** — turn off "Show package prices" in Settings; the bot immediately switches to features-only answers with a discovery-call offer.
