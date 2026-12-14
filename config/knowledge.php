@@ -36,6 +36,8 @@ return [
         'trevora_chatbot_welcome' => "Hello! Welcome to Trevora Media. I'm your AI marketing assistant, here to help you discover the right digital marketing and creative solutions for your business. Whether you're looking to generate more leads, improve your brand presence, create AI-powered videos or grow your business online, our team is ready to assist. How can we help your business grow today?",
         'trevora_chatbot_welcome_ar' => 'مرحباً بكم في تريفورا ميديا! أنا مساعدكم الذكي للتسويق، هنا لمساعدتكم في اختيار الحلول التسويقية والإبداعية المناسبة لأعمالكم. سواء كنتم تبحثون عن عملاء جدد، أو تقوية حضور علامتكم، أو فيديوهات بالذكاء الاصطناعي، فريقنا جاهز لمساعدتكم. كيف يمكننا مساعدة أعمالكم على النمو اليوم؟',
         'trevora_chatbot_show_prices' => true,
+        'trevora_chatbot_gemini_enabled' => true,
+        'trevora_chatbot_gemini_model' => 'gemini-3.5-flash-lite',
         'trevora_chatbot_phone' => '+974 5522 1471',
         'trevora_chatbot_whatsapp' => 'https://wa.me/97455221471',
         'trevora_chatbot_email' => 'info@trevoramedia.com',
