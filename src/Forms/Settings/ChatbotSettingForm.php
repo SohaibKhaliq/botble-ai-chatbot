@@ -54,7 +54,7 @@ class ChatbotSettingForm extends SettingForm
                     'round_robin' => trans('plugins/trevora-chatbot::chatbot.settings.ai_strategy_round_robin'),
                     'priority' => trans('plugins/trevora-chatbot::chatbot.settings.ai_strategy_priority'),
                 ],
-                'value' => old('trevora_chatbot_ai_strategy', \Botble\TrevoraChatbot\Supports\AiProviders::strategy()),
+                'selected' => old('trevora_chatbot_ai_strategy', \Botble\TrevoraChatbot\Supports\AiProviders::strategy()),
                 'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_strategy_help')],
             ]);
 
@@ -77,7 +77,7 @@ class ChatbotSettingForm extends SettingForm
                 ->add($prefix . 'provider', 'select', [
                     'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_provider', ['slot' => $slot]),
                     'choices' => $providerOptions,
-                    'value' => old($prefix . 'provider', $provider),
+                    'selected' => old($prefix . 'provider', $provider),
                     'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_provider_help')],
                 ])
                 ->add($prefix . 'model', 'text', [
