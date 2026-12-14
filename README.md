@@ -6,6 +6,12 @@ A smart website chatbot plugin for **Botble CMS**, powered by **any major AI pro
 
 Built by [Sohaib Khaliq](https://sohaibkhaliq.com) ([ZentaCode](https://zentacode.com)) and running live on [trevoramedia.com](https://trevoramedia.com).
 
+## Screenshots
+
+| Chat widget | Qualification flow | Booking form |
+| --- | --- | --- |
+| ![Chat widget](docs/screenshots/02-chat-open.png) | ![Qualification flow](docs/screenshots/03-qualification.png) | ![Booking form](docs/screenshots/04-booking-form.png) |
+
 ## Features
 
 - **Multi-provider AI answers** — Gemini, ChatGPT (OpenAI), Claude, DeepSeek, Alibaba Qwen, Moonshot Kimi, Zhipu GLM, Groq, OpenRouter, Grok, or any OpenAI-compatible API. Configure up to 4 providers; **round-robin** rotates them per question and fails over automatically, so one dead API never stops the bot. Visitors can ask in their own words, including follow-up questions (last 6 turns of context).
