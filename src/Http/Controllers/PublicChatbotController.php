@@ -341,7 +341,7 @@ class PublicChatbotController extends BaseController
                 ->setMessage(trans('plugins/trevora-chatbot::chatbot.lead_contact_required'));
         }
 
-        $language = \Botble\TrevoraChatbot\Supports\ChatbotLanguages::resolve($validated['language'] ?? null, '');
+        $language = \Botble\TrevoraChatbot\Supports\ChatbotLanguages::resolve('', $validated['language'] ?? null);
         $result = $quotes->submit($validated, $language);
 
         if (isset($result['error'])) {
