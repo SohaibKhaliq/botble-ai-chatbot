@@ -9,7 +9,7 @@ use Botble\Table\BulkActions\DeleteBulkAction;
 use Botble\Table\Columns\CreatedAtColumn;
 use Botble\Table\Columns\IdColumn;
 use Botble\Table\Columns\NameColumn;
-use Botble\Table\Columns\StatusColumn;
+use Botble\Table\Columns\YesNoColumn;
 use Botble\TrevoraChatbot\Models\ChatbotGreeting;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 
@@ -34,7 +34,7 @@ class ChatbotGreetingTable extends TableAbstract
                 NameColumn::make('delay_seconds')
                     ->title(trans('plugins/trevora-chatbot::chatbot.greeting_delay'))
                     ->alignLeft(),
-                StatusColumn::make('is_active'),
+                YesNoColumn::make('is_active'),
                 CreatedAtColumn::make(),
             ])
             ->addBulkActions([
