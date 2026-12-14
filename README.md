@@ -6,7 +6,7 @@ Built by [Sohaib Khaliq](https://sohaibkhaliq.com) ([ZentaCode](https://zentacod
 
 ## Features
 
-- **Gemini-powered answers** — visitors can ask in their own words, including follow-up questions; the bot keeps conversation context (last 6 turns).
+- **Multi-provider AI answers** — Gemini, ChatGPT (OpenAI), Claude, DeepSeek, Alibaba Qwen, Moonshot Kimi, Zhipu GLM, Groq, OpenRouter, Grok, or any OpenAI-compatible API. Configure up to 4 providers; **round-robin** rotates them per question and fails over automatically, so one dead API never stops the bot. Visitors can ask in their own words, including follow-up questions (last 6 turns of context).
 - **Grounded, not guessing** — Gemini only answers from your knowledge base. If the answer is not there, the bot says so honestly and offers WhatsApp or a lead form instead of inventing facts.
 - **Built-in fallback engine** — a keyword-matching rule engine answers when Gemini is unavailable (no API key, quota, timeout, or model error), so the chat never breaks.
 - **English + Arabic** — automatic language detection by script, full RTL support, Arabic-aware keyword matching (diacritics and definite-article handling).
@@ -22,7 +22,7 @@ Built by [Sohaib Khaliq](https://sohaibkhaliq.com) ([ZentaCode](https://zentacod
 - Botble CMS core **7.4.0+** (Laravel 11/12, PHP 8.2+)
 - MySQL (or any Laravel-supported database)
 - A theme that fires the `THEME_FRONT_FOOTER` filter (all standard Botble themes do)
-- Optional but recommended: a **Google Gemini API key** ([Google AI Studio](https://aistudio.google.com/apikey)). Without a key the plugin still works with the built-in rule engine.
+- Optional but recommended: an API key from any supported AI provider (Gemini, OpenAI, Claude, DeepSeek, Qwen, Kimi, GLM, Groq, OpenRouter, Grok, or a custom OpenAI-compatible API). Without a key the plugin still works with the built-in rule engine.
 
 ## Installation
 
@@ -44,15 +44,29 @@ git clone https://github.com/SohaibKhaliq/botble-ai-chatbot.git trevora-chatbot
 2. Activation runs the migrations (three tables: entries, leads, messages) and seeds the default knowledge base and settings. If activation happens before the tables exist on your setup, seeding also runs automatically on the next page load.
 3. Visit your homepage — a chat launcher appears at the bottom-right.
 
-### Enable Gemini (optional, recommended)
+### Enable AI providers (optional, recommended)
 
-1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. Give the key to the plugin in either of two ways:
-   - **From the admin panel (quickest):** open **Trevora Chatbot → Customize Chatbot** in the sidebar (or Settings → Trevora Chatbot), paste the key into **Gemini API key**, and save. The field stays blank afterwards — saving other settings with it blank keeps the saved key.
-   - **From server environment variables (recommended for production):** set **`GEMINI_API_KEY`** — add `GEMINI_API_KEY=your-key` to `.env`, or in Coolify open your app → Environment Variables → add `GEMINI_API_KEY` (Production and Preview), then redeploy. A key saved in the admin panel takes priority over the environment variable.
-3. On the same settings page, keep **Use Gemini AI to compose answers** on and choose a model (default `gemini-3.5-flash-lite`; `gemini-3.8-flash` also works). If the configured model id is retired, the plugin retries once on `gemini-3.8-flash` automatically.
+The plugin works with **any popular AI provider** — configure up to **4 providers** on the customization page (**Trevora Chatbot → Customize Chatbot** in the sidebar, or Settings → Trevora Chatbot). Switching providers never breaks anything: the knowledge base, guardrails and fallback stay the same.
 
-> Cost note: each question sends only the most relevant knowledge entries (not your whole site), so token usage stays small. The Gemini free tier is rate-limited and Google may use free-tier data to improve its products; use a paid tier if your visitors' questions are sensitive.
+| Provider | Default model | Get an API key | Env variable |
+| --- | --- | --- | --- |
+| Google Gemini | `gemini-3.5-flash-lite` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `GEMINI_API_KEY` |
+| OpenAI (ChatGPT) | `gpt-5-mini` | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` |
+| Anthropic Claude | `claude-sonnet-4-5` | [console.anthropic.com](https://console.anthropic.com/settings/keys) | `ANTHROPIC_API_KEY` |
+| DeepSeek | `deepseek-chat` | [platform.deepseek.com](https://platform.deepseek.com/api_keys) | `DEEPSEEK_API_KEY` |
+| Alibaba Qwen | `qwen-plus` | [bailian.console.alibabacloud.com](https://bailian.console.alibabacloud.com/) | `DASHSCOPE_API_KEY` |
+| Moonshot Kimi | `kimi-k2-0905` | [platform.moonshot.ai](https://platform.moonshot.ai/console/api-keys) | `MOONSHOT_API_KEY` |
+| Zhipu GLM | `glm-4.6` | [open.bigmodel.cn](https://open.bigmodel.cn/usercenter/apikeys) | `ZHIPU_API_KEY` |
+| Groq | `llama-3.3-70b-versatile` | [console.groq.com](https://console.groq.com/keys) | `GROQ_API_KEY` |
+| OpenRouter | `openai/gpt-5-mini` | [openrouter.ai](https://openrouter.ai/settings/keys) | `OPENROUTER_API_KEY` |
+| xAI Grok | `grok-4` | [console.x.ai](https://console.x.ai/) | `XAI_API_KEY` |
+| Custom (OpenAI-compatible) | your model | your provider | `CUSTOM_AI_API_KEY` |
+
+For each provider slot: pick the provider, set the model, and paste the API key (or set the env variable on the server instead — a saved key takes priority). Key fields stay blank after saving; saving with them blank keeps the saved keys.
+
+**Round robin + failover:** with the default *Round robin* strategy, questions rotate across your enabled providers. If a provider errors, times out or hits its quota, the bot instantly tries the next one and rests the failed provider for 5 minutes. *Priority* strategy always tries Provider 1 first. If every provider fails, the built-in rule engine answers — the chat never goes down.
+
+> Cost note: each question sends only the most relevant knowledge entries (not your whole site), so token usage stays small on every provider. Free tiers are rate-limited and some providers may use free-tier data to improve their products; use a paid tier if your visitors' questions are sensitive.
 
 ## Configuration
 
@@ -65,9 +79,9 @@ All settings live in **Admin → Settings → Trevora Chatbot** — the same pag
 | Primary color | Launcher and accent color. |
 | Welcome message (EN / AR) | First message visitors see. |
 | Show package prices in chatbot answers | On: bot quotes prices. Off: bot lists features only and offers a free discovery call. |
-| Use Gemini AI to compose answers | On: Gemini composes answers from the knowledge base. Off: rule engine only. |
-| Gemini model | Model id, e.g. `gemini-3.5-flash-lite`. |
-| Gemini API key | Paste a key to use it immediately, or leave empty to use the `GEMINI_API_KEY` server environment variable. Blank on save keeps the saved key. |
+| Use AI to compose answers | On: the providers below compose answers from the knowledge base. Off: rule engine only. |
+| Provider strategy | Round robin (rotate + fail over) or Priority (Provider 1 first). |
+| Provider 1–4: enabled, provider, model, API key, base URL | Configure up to 4 AI providers. API key: paste here or use the provider's env variable; blank on save keeps the saved key. Base URL only needed for Custom providers. |
 | Quick-reply chips (EN / AR) | One chip per line: `Label \| Message`. Shown under the welcome message. |
 | Package name / price / features (×3) | The three packages the bot quotes. Features: one per line. |
 | Phone, WhatsApp link, Email, Careers email | Contact facts used in answers and action buttons. |
@@ -130,8 +144,8 @@ The plugin registers granular permissions (`trevora-chatbot.index/create/edit/de
 
 1. The visitor's message is language-detected (Arabic script → Arabic).
 2. The rule engine scores every active knowledge entry against the message (keyword phrases, token matches, Arabic article handling, priority).
-3. The top entries plus always-on core facts (packages, contact, WhatsApp, hours, location) are sent to Gemini with strict guardrails: answer only from this knowledge, never invent prices/services/results/links, reply in the visitor's language, and return JSON with a confidence flag.
-4. If Gemini is off, unconfigured, or fails for any reason, the rule engine answers directly with the best-matching entry — or the honest fallback text when nothing matches.
+3. The top entries plus always-on core facts (packages, contact, WhatsApp, hours, location) are sent to the next AI provider in rotation with strict guardrails: answer only from this knowledge, never invent prices/services/results/links, reply in the visitor's language, and return JSON with a confidence flag. A failed provider is skipped automatically and the next one tries.
+4. If AI is off, unconfigured, or every provider fails, the rule engine answers directly with the best-matching entry — or the honest fallback text when nothing matches.
 5. Every exchange is logged (question, answer, matched entry, score, language, session id) in `trevora_chatbot_messages` for review.
 
 Public endpoints (registered under your theme routes, JSON + CSRF protected):
@@ -142,7 +156,7 @@ Public endpoints (registered under your theme routes, JSON + CSRF protected):
 ## Troubleshooting
 
 - **Widget does not appear** — confirm the plugin is activated and "Enable chatbot" is on; your theme must render `Theme::footer()` (the `THEME_FRONT_FOOTER` filter). Hard-refresh in a fresh tab after deploys.
-- **Bot answers but never uses Gemini** — check a key is saved in Settings or `GEMINI_API_KEY` is set in the server environment (redeploy after adding it in Coolify), the Gemini toggle is on, and the model id is current. Failures are logged as `Trevora chatbot Gemini ...` warnings in `storage/logs/laravel.log`; the rule engine keeps answering meanwhile.
+- **Bot answers but never uses AI** — check at least one provider slot is enabled with a saved key (or its env variable set; redeploy after adding env vars in Coolify), the AI toggle is on, and the model id is current. Failures are logged as `Trevora chatbot AI ...` warnings in `storage/logs/laravel.log`; the rule engine keeps answering meanwhile.
 - **Knowledge Base is empty after activation** — load any frontend page once; seeding runs on boot. If it stays empty, check the `trevora_chatbot_entries` table exists (activation runs migrations).
 - **Leads list shows a DataTables Ajax error** — fixed in v1.0.1+ (the leads index route accepts POST). Update the plugin files and redeploy.
 - **Prices should not be quoted** — turn off "Show package prices" in Settings; the bot immediately switches to features-only answers with a discovery-call offer.
@@ -169,7 +183,8 @@ trevora-chatbot/
     ├── Providers/               Service provider (menus, settings) + footer hook
     ├── Services/
     │   ├── ChatbotEngine.php    Retrieval, ranking, rule answers, actions
-    │   └── GeminiChatService.php Gemini generateContent client with guardrails
+    │   ├── AiChatService.php    Round-robin provider rotation, failover, guardrails
+    │   └── Ai/                  Gemini, Anthropic and OpenAI-compatible drivers
     ├── Supports/ChatbotHelper.php Settings, packages, placeholders, seeding, render
     ├── Models/                  ChatbotEntry, ChatbotLead, ChatbotMessage
     ├── Forms/ Tables/ Http/     Admin CRUD, leads list, settings form, controllers
