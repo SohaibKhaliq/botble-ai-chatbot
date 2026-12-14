@@ -43,6 +43,44 @@ return [
         'trevora_chatbot_ai_slot_1_enabled' => true,
         'trevora_chatbot_ai_slot_1_provider' => 'gemini',
         'trevora_chatbot_ai_slot_1_model' => 'gemini-3.5-flash-lite',
+        'trevora_chatbot_cache_enabled' => true,
+        'trevora_chatbot_cache_ttl_hours' => 24,
+        'trevora_chatbot_ai_daily_cost_cap' => 0,
+        'trevora_chatbot_ai_monthly_cost_cap' => 0,
+        'trevora_chatbot_ai_daily_request_cap' => 0,
+        'trevora_chatbot_auto_add_mode' => 'review',
+        'trevora_chatbot_streaming_enabled' => true,
+        'trevora_chatbot_escalation_email_enabled' => true,
+        'trevora_chatbot_personality_tone' => 'professional',
+        'trevora_chatbot_personality_length' => 'medium',
+        'trevora_chatbot_personality_emoji' => false,
+        'trevora_chatbot_personality_custom' => '',
+        'trevora_chatbot_booking_enabled' => true,
+        'trevora_chatbot_booking_duration' => 30,
+        'trevora_chatbot_booking_timezone' => 'Asia/Qatar',
+        'trevora_chatbot_booking_start_hour' => 9,
+        'trevora_chatbot_booking_end_hour' => 18,
+        'trevora_chatbot_booking_lead_hours' => 2,
+        'trevora_chatbot_booking_days' => '[1,2,3,4,6,7]',
+        'trevora_chatbot_booking_reminder_hours' => 24,
+        'trevora_chatbot_google_calendar_enabled' => false,
+        'trevora_chatbot_google_calendar_id' => '',
+        'trevora_chatbot_google_service_account_json' => '',
+        'trevora_chatbot_qualification_enabled' => true,
+        'trevora_chatbot_handover_enabled' => true,
+        'trevora_chatbot_whatsapp_summary_enabled' => true,
+        'trevora_chatbot_greetings_enabled' => true,
+        'trevora_chatbot_quote_enabled' => false,
+        'trevora_chatbot_quote_currency' => 'QAR',
+        'trevora_chatbot_quote_note' => 'Estimate only. Final pricing follows a free discovery call.',
+        'trevora_chatbot_voice_input_enabled' => true,
+        'trevora_chatbot_voice_output_enabled' => false,
+        'trevora_chatbot_history_enabled' => true,
+        'trevora_chatbot_lead_alert_instant' => true,
+        'trevora_chatbot_lead_digest_enabled' => false,
+        'trevora_chatbot_lead_digest_hour' => 9,
+        'trevora_chatbot_languages' => '["en","ar"]',
+        'trevora_chatbot_default_language' => 'en',
         'trevora_chatbot_phone' => '+974 5522 1471',
         'trevora_chatbot_whatsapp' => 'https://wa.me/97455221471',
         'trevora_chatbot_email' => 'info@trevoramedia.com',
@@ -56,6 +94,97 @@ return [
         'trevora_chatbot_primary_color' => '#FFB91D',
         'trevora_chatbot_fallback' => "I don't have a confirmed answer for that yet, so I won't guess. I can connect you with our team on WhatsApp, or take your details here and the team will get back to you during business hours.",
         'trevora_chatbot_fallback_ar' => 'ليس لدي إجابة مؤكدة عن هذا السؤال بعد، ولن أخمّن. يمكنني تحويلكم إلى فريقنا عبر واتساب، أو أخذ بياناتكم هنا وسيتواصل معكم الفريق خلال ساعات العمل.',
+    ],
+
+    'services' => [
+        'en' => [
+            'Social Media Marketing',
+            'SEO',
+            'Paid Advertising',
+            'Content Creation',
+            'Video Production',
+            'Branding',
+            'Web Development',
+            'AI Animation',
+            'Influencer Marketing',
+            'Email Marketing',
+        ],
+        'ar' => [
+            'التسويق عبر وسائل التواصل الاجتماعي',
+            'تحسين محركات البحث',
+            'الإعلانات المدفوعة',
+            'صناعة المحتوى',
+            'إنتاج الفيديو',
+            'الهوية البصرية',
+            'تطوير المواقع',
+            'الرسوم المتحركة بالذكاء الاصطناعي',
+            'التسويق عبر المؤثرين',
+            'التسويق عبر البريد الإلكتروني',
+        ],
+    ],
+
+    'qualification_steps' => [
+        [
+            'questions' => [
+                'en' => 'Which service are you most interested in?',
+                'ar' => 'ما الخدمة التي تهمك أكثر؟',
+            ],
+            'options' => [
+                'en' => ['Social Media Marketing', 'SEO', 'Paid Advertising', 'Video Production', 'Branding', 'Web Development', 'Not sure yet'],
+                'ar' => ['التسويق عبر وسائل التواصل الاجتماعي', 'تحسين محركات البحث', 'الإعلانات المدفوعة', 'إنتاج الفيديو', 'الهوية البصرية', 'تطوير المواقع', 'لست متأكداً بعد'],
+            ],
+        ],
+        [
+            'questions' => [
+                'en' => 'What monthly budget range are you considering? (Ad spend is separate.)',
+                'ar' => 'ما نطاق الميزانية الشهرية الذي تفكر فيه؟ (ميزانية الإعلانات منفصلة.)',
+            ],
+            'options' => [
+                'en' => ['Under 1,500 QAR', '1,500–2,500 QAR', '2,500–5,000 QAR', 'Over 5,000 QAR', 'Need guidance'],
+                'ar' => ['أقل من 1,500 ر.ق', '1,500–2,500 ر.ق', '2,500–5,000 ر.ق', 'أكثر من 5,000 ر.ق', 'أحتاج إلى إرشاد'],
+            ],
+        ],
+        [
+            'questions' => [
+                'en' => 'When would you like to start?',
+                'ar' => 'متى تود البدء؟',
+            ],
+            'options' => [
+                'en' => ['Immediately', 'Within a month', 'In 2–3 months', 'Just exploring'],
+                'ar' => ['فوراً', 'خلال شهر', 'خلال 2–3 أشهر', 'أستكشف فقط'],
+            ],
+        ],
+        [
+            'questions' => [
+                'en' => 'What is your main goal?',
+                'ar' => 'ما هدفك الرئيسي؟',
+            ],
+            'options' => [
+                'en' => ['More sales', 'More leads', 'Brand awareness', 'Better online presence'],
+                'ar' => ['مبيعات أكثر', 'عملاء محتملون أكثر', 'وعي بالعلامة', 'حضور رقمي أفضل'],
+            ],
+        ],
+    ],
+
+    'greetings' => [
+        [
+            'name' => 'Homepage greeting',
+            'url_pattern' => '/',
+            'delay_seconds' => 10,
+            'messages' => [
+                'en' => 'Hello, welcome to Trevora Media. Looking to grow your brand in Qatar? Ask me about our services or packages.',
+                'ar' => 'مرحباً بك في تريفورا ميديا. هل تريد تنمية علامتك التجارية في قطر؟ اسألني عن خدماتنا أو باقاتنا.',
+            ],
+        ],
+        [
+            'name' => 'Pricing greeting',
+            'url_pattern' => '*#contact*',
+            'delay_seconds' => 8,
+            'messages' => [
+                'en' => 'Considering a package? I can explain what fits your goals, or book you a free discovery call.',
+                'ar' => 'هل تفكر في إحدى الباقات؟ يمكنني شرح ما يناسب أهدافك أو حجز مكالمة اكتشاف مجانية لك.',
+            ],
+        ],
     ],
 
     'packages' => [
