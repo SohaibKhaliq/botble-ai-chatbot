@@ -62,11 +62,12 @@ class ChatbotSettingForm extends SettingForm
 
         for ($slot = 1; $slot <= \Botble\TrevoraChatbot\Supports\AiProviders::SLOT_COUNT; $slot++) {
             $prefix = 'trevora_chatbot_ai_slot_' . $slot . '_';
-            $provider = (string) ChatbotHelper::getSetting($prefix . 'provider', $slot === 1 ? 'gemini' : '');
+            $provider = (string) ChatbotHelper::getSetting($prefix . 'provider', '');
+            $provider = $provider !== '' ? $provider : ($slot === 1 ? 'gemini' : '');
             $preset = \Botble\TrevoraChatbot\Supports\AiProviders::preset($provider !== '' ? $provider : 'gemini');
             $modelDefault = $slot === 1
                 ? (string) ChatbotHelper::getSetting('trevora_chatbot_gemini_model', $preset['default_model'])
-                : $preset['default_model'];
+                : ($provider !== '' ? $preset['default_model'] : '');
 
             $this
                 ->add($prefix . 'enabled', 'onOffCheckbox', [
