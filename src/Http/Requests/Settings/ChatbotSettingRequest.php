@@ -15,6 +15,8 @@ class ChatbotSettingRequest extends Request
             'trevora_chatbot_welcome' => ['nullable', 'string'],
             'trevora_chatbot_welcome_ar' => ['nullable', 'string'],
             'trevora_chatbot_show_prices' => [new OnOffRule()],
+            'trevora_chatbot_gemini_enabled' => [new OnOffRule()],
+            'trevora_chatbot_gemini_model' => ['nullable', 'string', 'max:100'],
             'trevora_chatbot_phone' => ['nullable', 'string', 'max:60'],
             'trevora_chatbot_whatsapp' => ['nullable', 'string', 'max:255'],
             'trevora_chatbot_email' => ['nullable', 'email', 'max:255'],
