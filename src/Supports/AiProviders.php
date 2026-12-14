@@ -15,6 +15,7 @@ class AiProviders
     {
         return [
             'gemini' => [
+                'price_in' => 0.1, 'price_out' => 0.4,
                 'label' => 'Google Gemini',
                 'driver' => 'gemini',
                 'base_url' => 'https://generativelanguage.googleapis.com/v1beta',
@@ -23,6 +24,7 @@ class AiProviders
                 'key_url' => 'https://aistudio.google.com/apikey',
             ],
             'openai' => [
+                'price_in' => 0.25, 'price_out' => 2.0,
                 'label' => 'OpenAI (ChatGPT)',
                 'driver' => 'openai',
                 'base_url' => 'https://api.openai.com/v1',
@@ -31,6 +33,7 @@ class AiProviders
                 'key_url' => 'https://platform.openai.com/api-keys',
             ],
             'anthropic' => [
+                'price_in' => 3.0, 'price_out' => 15.0,
                 'label' => 'Anthropic Claude',
                 'driver' => 'anthropic',
                 'base_url' => 'https://api.anthropic.com/v1',
@@ -39,6 +42,7 @@ class AiProviders
                 'key_url' => 'https://console.anthropic.com/settings/keys',
             ],
             'deepseek' => [
+                'price_in' => 0.27, 'price_out' => 1.1,
                 'label' => 'DeepSeek',
                 'driver' => 'openai',
                 'base_url' => 'https://api.deepseek.com/v1',
@@ -47,6 +51,7 @@ class AiProviders
                 'key_url' => 'https://platform.deepseek.com/api_keys',
             ],
             'qwen' => [
+                'price_in' => 0.4, 'price_out' => 1.2,
                 'label' => 'Alibaba Qwen',
                 'driver' => 'openai',
                 'base_url' => 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
@@ -55,6 +60,7 @@ class AiProviders
                 'key_url' => 'https://bailian.console.alibabacloud.com/',
             ],
             'kimi' => [
+                'price_in' => 0.6, 'price_out' => 2.5,
                 'label' => 'Moonshot Kimi',
                 'driver' => 'openai',
                 'base_url' => 'https://api.moonshot.ai/v1',
@@ -63,6 +69,7 @@ class AiProviders
                 'key_url' => 'https://platform.moonshot.ai/console/api-keys',
             ],
             'glm' => [
+                'price_in' => 0.6, 'price_out' => 2.2,
                 'label' => 'Zhipu GLM',
                 'driver' => 'openai',
                 'base_url' => 'https://open.bigmodel.cn/api/paas/v4',
@@ -71,6 +78,7 @@ class AiProviders
                 'key_url' => 'https://open.bigmodel.cn/usercenter/apikeys',
             ],
             'groq' => [
+                'price_in' => 0.59, 'price_out' => 0.79,
                 'label' => 'Groq',
                 'driver' => 'openai',
                 'base_url' => 'https://api.groq.com/openai/v1',
@@ -79,6 +87,7 @@ class AiProviders
                 'key_url' => 'https://console.groq.com/keys',
             ],
             'openrouter' => [
+                'price_in' => 0.25, 'price_out' => 2.0,
                 'label' => 'OpenRouter',
                 'driver' => 'openai',
                 'base_url' => 'https://openrouter.ai/api/v1',
@@ -87,6 +96,7 @@ class AiProviders
                 'key_url' => 'https://openrouter.ai/settings/keys',
             ],
             'xai' => [
+                'price_in' => 3.0, 'price_out' => 15.0,
                 'label' => 'xAI Grok',
                 'driver' => 'openai',
                 'base_url' => 'https://api.x.ai/v1',
@@ -95,6 +105,7 @@ class AiProviders
                 'key_url' => 'https://console.x.ai/',
             ],
             'custom' => [
+                'price_in' => 0.5, 'price_out' => 1.5,
                 'label' => 'Custom (OpenAI-compatible)',
                 'driver' => 'openai',
                 'base_url' => '',
@@ -108,6 +119,14 @@ class AiProviders
     public static function preset(string $provider): array
     {
         return self::presets()[$provider] ?? self::presets()['custom'];
+    }
+
+    /** Estimated USD cost of a call from the preset per-million-token prices. */
+    public static function costFor(string $provider, int $tokensIn, int $tokensOut): float
+    {
+        $preset = self::preset($provider);
+
+        return ($tokensIn * (float) ($preset['price_in'] ?? 0) + $tokensOut * (float) ($preset['price_out'] ?? 0)) / 1000000;
     }
 
     public static function options(): array
