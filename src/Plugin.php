@@ -41,6 +41,9 @@ class Plugin extends PluginOperationAbstract
             'trevora_chatbot_fallback_ar',
             'trevora_chatbot_gemini_enabled',
             'trevora_chatbot_gemini_model',
+            'trevora_chatbot_gemini_api_key',
+            'trevora_chatbot_quick_replies',
+            'trevora_chatbot_quick_replies_ar',
             'trevora_chatbot_seeded',
         ]);
     }
