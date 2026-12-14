@@ -15,7 +15,7 @@ class GeminiChatService
     public function isConfigured(): bool
     {
         return (bool) ChatbotHelper::getSetting('trevora_chatbot_gemini_enabled', true)
-            && filled(env('GEMINI_API_KEY'));
+            && ChatbotHelper::geminiApiKey() !== '';
     }
 
     /**
@@ -24,7 +24,7 @@ class GeminiChatService
      */
     public function answer(string $message, array $history, string $language, array $rankedEntries): ?array
     {
-        $apiKey = (string) env('GEMINI_API_KEY');
+        $apiKey = ChatbotHelper::geminiApiKey();
 
         if ($apiKey === '') {
             return null;
