@@ -27,6 +27,18 @@ class ChatbotLeadForm extends FormAbstract
                 'label' => trans('plugins/trevora-chatbot::chatbot.message'),
                 'attr' => ['rows' => 6],
             ])
+            ->add('qualification_text', 'textarea', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.qualification_answers'),
+                'attr' => ['rows' => 5, 'disabled' => true],
+            ])
+            ->add('estimate_text', 'textarea', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.quote_estimate'),
+                'attr' => ['rows' => 6, 'disabled' => true],
+            ])
+            ->add('source', 'text', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.lead_source'),
+                'attr' => ['disabled' => true],
+            ])
             ->add('status', 'select', [
                 'label' => trans('plugins/trevora-chatbot::chatbot.status'),
                 'required' => true,
