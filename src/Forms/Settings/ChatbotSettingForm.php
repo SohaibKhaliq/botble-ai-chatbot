@@ -42,6 +42,16 @@ class ChatbotSettingForm extends SettingForm
                 'label' => trans('plugins/trevora-chatbot::chatbot.settings.show_prices'),
                 'value' => old('trevora_chatbot_show_prices', ChatbotHelper::getSetting('trevora_chatbot_show_prices', true)),
                 'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.show_prices_help')],
+            ])
+            ->add('trevora_chatbot_gemini_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_enabled'),
+                'value' => old('trevora_chatbot_gemini_enabled', ChatbotHelper::getSetting('trevora_chatbot_gemini_enabled', true)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_enabled_help')],
+            ])
+            ->add('trevora_chatbot_gemini_model', 'text', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_model'),
+                'value' => old('trevora_chatbot_gemini_model', ChatbotHelper::getSetting('trevora_chatbot_gemini_model', 'gemini-3.5-flash-lite')),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_model_help')],
             ]);
 
         foreach (['basic', 'standard', 'premium'] as $index => $slug) {
