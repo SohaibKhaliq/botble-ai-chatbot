@@ -4,6 +4,8 @@ namespace Botble\TrevoraChatbot\Supports;
 
 use Botble\Setting\Facades\Setting;
 use Botble\TrevoraChatbot\Models\ChatbotEntry;
+use Botble\TrevoraChatbot\Models\ChatbotGreeting;
+use Botble\TrevoraChatbot\Models\QualificationStep;
 use Illuminate\Support\Facades\Schema;
 
 class ChatbotHelper
@@ -47,8 +49,11 @@ class ChatbotHelper
      */
     public static function quickReplies(string $language = 'en'): array
     {
-        $settingKey = $language === 'ar' ? 'trevora_chatbot_quick_replies_ar' : 'trevora_chatbot_quick_replies';
-        $text = trim((string) self::getSetting($settingKey, ''));
+        $text = trim((string) self::getSetting('trevora_chatbot_quick_replies_' . $language, ''));
+
+        if ($text === '' && $language === 'en') {
+            $text = trim((string) self::getSetting('trevora_chatbot_quick_replies', ''));
+        }
 
         if ($text !== '') {
             $replies = [];
@@ -260,14 +265,48 @@ class ChatbotHelper
                     'name' => $entry->name,
                     'category' => $entry->category,
                     'keywords' => (string) $entry->keywords,
+                    'keywords_map' => is_array($entry->keywords_map) ? $entry->keywords_map : ['en' => (string) $entry->keywords],
                     'answer_en' => (string) $entry->answer_en,
                     'answer_ar' => (string) $entry->answer_ar,
+                    'answers' => is_array($entry->answers) && $entry->answers !== []
+                        ? $entry->answers
+                        : array_filter(['en' => (string) $entry->answer_en, 'ar' => (string) $entry->answer_ar]),
                     'priority' => (int) $entry->priority,
                 ])->all();
             }
         }
 
-        return config('plugins.trevora-chatbot.knowledge.entries', []);
+        return array_map(fn (array $entry) => $entry + [
+            'keywords_map' => ['en' => (string) ($entry['keywords'] ?? '')],
+            'answers' => array_filter([
+                'en' => (string) ($entry['answer_en'] ?? ''),
+                'ar' => (string) ($entry['answer_ar'] ?? ''),
+            ]),
+        ], config('plugins.trevora-chatbot.knowledge.entries', []));
+    }
+
+    /** Entry answer in a locale with placeholder resolution. */
+    public static function entryAnswer(array $entry, string $locale): string
+    {
+        $answers = is_array($entry['answers'] ?? null) ? $entry['answers'] : [];
+        $raw = $answers[$locale]
+            ?? $answers[ChatbotLanguages::defaultLocale()]
+            ?? $answers['en']
+            ?? ($entry['answer_en'] ?? '');
+
+        return self::resolvePlaceholders((string) $raw, $locale);
+    }
+
+    /** All keywords of an entry across every language, comma separated. */
+    public static function entryKeywords(array $entry): string
+    {
+        $parts = [(string) ($entry['keywords'] ?? '')];
+
+        foreach ((array) ($entry['keywords_map'] ?? []) as $keywords) {
+            $parts[] = (string) $keywords;
+        }
+
+        return implode(',', array_filter(array_map('trim', $parts)));
     }
 
     public static function seedDefaults(): void
@@ -291,8 +330,13 @@ class ChatbotHelper
                 'name' => $entry['name'],
                 'category' => $entry['category'] ?? 'general',
                 'keywords' => $entry['keywords'] ?? '',
+                'keywords_map' => ['en' => $entry['keywords'] ?? ''],
                 'answer_en' => $entry['answer_en'],
                 'answer_ar' => $entry['answer_ar'] ?? null,
+                'answers' => array_filter([
+                    'en' => $entry['answer_en'],
+                    'ar' => $entry['answer_ar'] ?? null,
+                ]),
                 'priority' => $entry['priority'] ?? 0,
                 'order' => $index,
                 'is_active' => true,
@@ -323,6 +367,41 @@ class ChatbotHelper
         Setting::set($values)->save();
     }
 
+    public static function seedD4Defaults(): void
+    {
+        if (Schema::hasTable('trevora_chatbot_qualification_steps') && setting('trevora_chatbot_qualification_seeded') !== '1') {
+            if (! QualificationStep::query()->exists()) {
+                foreach (config('plugins.trevora-chatbot.knowledge.qualification_steps', []) as $index => $step) {
+                    QualificationStep::query()->create([
+                        'questions' => $step['questions'] ?? [],
+                        'options' => $step['options'] ?? [],
+                        'is_active' => true,
+                        'order' => $index,
+                    ]);
+                }
+            }
+
+            Setting::set(['trevora_chatbot_qualification_seeded' => '1'])->save();
+        }
+
+        if (Schema::hasTable('trevora_chatbot_greetings') && setting('trevora_chatbot_greetings_seeded') !== '1') {
+            if (! ChatbotGreeting::query()->exists()) {
+                foreach (config('plugins.trevora-chatbot.knowledge.greetings', []) as $index => $greeting) {
+                    ChatbotGreeting::query()->create([
+                        'name' => $greeting['name'],
+                        'url_pattern' => $greeting['url_pattern'] ?? '*',
+                        'delay_seconds' => $greeting['delay_seconds'] ?? 8,
+                        'messages' => $greeting['messages'] ?? [],
+                        'is_active' => true,
+                        'order' => $index,
+                    ]);
+                }
+            }
+
+            Setting::set(['trevora_chatbot_greetings_seeded' => '1'])->save();
+        }
+    }
+
     protected static function assetContents(string $relativePath): string
     {
         static $cache = [];
@@ -337,24 +416,127 @@ class ChatbotHelper
         return $cache[$relativePath] = $contents;
     }
 
+    public static function services(string $locale): array
+    {
+        $services = (array) config('plugins.trevora-chatbot.knowledge.services', []);
+        $default = ChatbotLanguages::defaultLocale();
+
+        return array_values((array) ($services[$locale] ?? $services[$default] ?? $services['en'] ?? []));
+    }
+
+    public static function qualificationSteps(string $locale): array
+    {
+        if (! (bool) self::getSetting('trevora_chatbot_qualification_enabled', true) || ! Schema::hasTable('trevora_chatbot_qualification_steps')) {
+            return [];
+        }
+
+        $default = ChatbotLanguages::defaultLocale();
+
+        return QualificationStep::query()
+            ->where('is_active', true)
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (QualificationStep $step) => [
+                'id' => $step->id,
+                'question' => $step->questionFor($locale, $default),
+                'options' => $step->optionsFor($locale, $default),
+            ])
+            ->filter(fn (array $step) => $step['question'] !== '')
+            ->values()
+            ->all();
+    }
+
+    public static function greetings(): array
+    {
+        if (! (bool) self::getSetting('trevora_chatbot_greetings_enabled', true) || ! Schema::hasTable('trevora_chatbot_greetings')) {
+            return [];
+        }
+
+        $default = ChatbotLanguages::defaultLocale();
+
+        return ChatbotGreeting::query()
+            ->where('is_active', true)
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get()
+            ->map(function (ChatbotGreeting $greeting) use ($default): array {
+                $messages = [];
+
+                foreach (ChatbotLanguages::configured() as $locale) {
+                    $message = $greeting->messageFor($locale, $default);
+
+                    if ($message !== '') {
+                        $messages[$locale] = $message;
+                    }
+                }
+
+                return [
+                    'id' => $greeting->id,
+                    'pattern' => $greeting->url_pattern,
+                    'delay' => max(0, (int) $greeting->delay_seconds),
+                    'messages' => $messages,
+                ];
+            })
+            ->filter(fn (array $greeting) => $greeting['messages'] !== [])
+            ->values()
+            ->all();
+    }
+
     public static function render(): string
     {
         if (! self::isEnabled()) {
             return '';
         }
 
+        $texts = [];
+        $services = [];
+        $qualification = [];
+        $quoteItems = [];
+        $quoteService = app(\Botble\TrevoraChatbot\Services\QuoteService::class);
+
+        foreach (ChatbotLanguages::configured() as $locale) {
+            $texts[$locale] = ChatbotLanguages::ui($locale) + [
+                'quickReplies' => self::quickReplies($locale),
+            ];
+            $services[$locale] = self::services($locale);
+            $qualification[$locale] = self::qualificationSteps($locale);
+            $quoteItems[$locale] = $quoteService->items($locale);
+        }
+
+        $quote = [
+            'enabled' => $quoteService->enabled(),
+            'currency' => $quoteService->currency(),
+            'note' => (string) self::getSetting('trevora_chatbot_quote_note', ''),
+            'items' => $quoteItems,
+        ];
+
         $config = [
             'botName' => self::getSetting('trevora_chatbot_bot_name'),
-            'welcome' => self::getSetting('trevora_chatbot_welcome'),
-            'welcomeAr' => self::getSetting('trevora_chatbot_welcome_ar'),
+            'languages' => ChatbotLanguages::meta(),
+            'defaultLanguage' => ChatbotLanguages::defaultLocale(),
+            'texts' => $texts,
             'askUrl' => route('public.trevora-chatbot.ask'),
+            'streamUrl' => route('public.trevora-chatbot.ask.stream'),
+            'streamingEnabled' => (bool) self::getSetting('trevora_chatbot_streaming_enabled', true),
             'leadUrl' => route('public.trevora-chatbot.lead'),
+            'bookingUrl' => route('public.trevora-chatbot.booking'),
+            'handoverUrl' => route('public.trevora-chatbot.handover'),
+            'booking' => app(\Botble\TrevoraChatbot\Services\BookingService::class)->config(),
+            'services' => $services,
+            'qualification' => $qualification,
+            'greetings' => self::greetings(),
+            'handoverEnabled' => (bool) self::getSetting('trevora_chatbot_handover_enabled', true),
+            'whatsappSummaryEnabled' => (bool) self::getSetting('trevora_chatbot_whatsapp_summary_enabled', true),
+            'quoteUrl' => route('public.trevora-chatbot.quote'),
+            'quote' => $quote,
+            'voiceInputEnabled' => (bool) self::getSetting('trevora_chatbot_voice_input_enabled', true),
+            'voiceOutputEnabled' => (bool) self::getSetting('trevora_chatbot_voice_output_enabled', false),
+            'historyEnabled' => (bool) self::getSetting('trevora_chatbot_history_enabled', true),
             'whatsapp' => self::getSetting('trevora_chatbot_whatsapp'),
             'phone' => self::getSetting('trevora_chatbot_phone'),
             'email' => self::getSetting('trevora_chatbot_email'),
             'primaryColor' => self::getSetting('trevora_chatbot_primary_color', '#FFB91D'),
-            'quickReplies' => self::quickReplies('en'),
-            'quickRepliesAr' => self::quickReplies('ar'),
             'csrfToken' => csrf_token(),
         ];
 
