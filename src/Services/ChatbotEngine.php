@@ -16,12 +16,13 @@ class ChatbotEngine
         $best = $ranked[0]['entry'] ?? null;
         $bestScore = $ranked[0]['score'] ?? 0;
 
-        // Gemini answers from the ranked knowledge when configured;
-        // the rule engine below remains the fallback on any API failure.
-        $gemini = app(GeminiChatService::class);
+        // The configured AI providers answer from the ranked knowledge
+        // (round-robin with failover); the rule engine below remains the
+        // fallback when every provider fails.
+        $aiService = app(AiChatService::class);
 
-        if ($gemini->isConfigured()) {
-            $ai = $gemini->answer($message, $history, $language, $ranked);
+        if ($aiService->isConfigured()) {
+            $ai = $aiService->answer($message, $history, $language, $ranked);
 
             if ($ai !== null) {
                 $confident = $ai['confident'] && $bestScore >= 12;
@@ -38,7 +39,7 @@ class ChatbotEngine
                     'matched' => $confident,
                     'actions' => $this->actions($language, $suggestLead),
                     'suggest_lead' => $suggestLead,
-                    'engine' => 'gemini',
+                    'engine' => $ai['provider'] ?? 'ai',
                 ];
             }
         }
