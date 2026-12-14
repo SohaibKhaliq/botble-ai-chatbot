@@ -16,5 +16,23 @@ class ChatbotLead extends BaseModel
         'session_id',
         'page_url',
         'status',
+        'qualification',
+        'estimate',
+        'source',
     ];
+
+    protected $casts = [
+        'qualification' => 'array',
+        'estimate' => 'array',
+    ];
+
+    public function getQualificationTextAttribute(): string
+    {
+        return ChatbotBooking::formatQualification($this->qualification);
+    }
+
+    public function getEstimateTextAttribute(): string
+    {
+        return \Botble\TrevoraChatbot\Services\QuoteService::formatEstimate($this->estimate);
+    }
 }
