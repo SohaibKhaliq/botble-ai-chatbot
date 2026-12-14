@@ -28,15 +28,17 @@ class ChatbotSettingForm extends SettingForm
                 'label' => trans('plugins/trevora-chatbot::chatbot.settings.primary_color'),
                 'value' => old('trevora_chatbot_primary_color', ChatbotHelper::getSetting('trevora_chatbot_primary_color', '#FFB91D')),
             ])
-            ->add('trevora_chatbot_welcome', 'textarea', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.welcome'),
-                'attr' => ['rows' => 4],
-                'value' => old('trevora_chatbot_welcome', ChatbotHelper::getSetting('trevora_chatbot_welcome')),
+            ->add('trevora_chatbot_languages', 'multiCheckList', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.languages'),
+                'choices' => \Botble\TrevoraChatbot\Supports\ChatbotLanguages::all(),
+                'value' => old('trevora_chatbot_languages', \Botble\TrevoraChatbot\Supports\ChatbotLanguages::configured()),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.languages_help')],
             ])
-            ->add('trevora_chatbot_welcome_ar', 'textarea', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.welcome_ar'),
-                'attr' => ['rows' => 4, 'dir' => 'rtl'],
-                'value' => old('trevora_chatbot_welcome_ar', ChatbotHelper::getSetting('trevora_chatbot_welcome_ar')),
+            ->add('trevora_chatbot_default_language', 'select', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.default_language'),
+                'choices' => \Botble\TrevoraChatbot\Supports\ChatbotLanguages::all(),
+                'selected' => old('trevora_chatbot_default_language', \Botble\TrevoraChatbot\Supports\ChatbotLanguages::defaultLocale()),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.default_language_help')],
             ])
             ->add('trevora_chatbot_show_prices', 'onOffCheckbox', [
                 'label' => trans('plugins/trevora-chatbot::chatbot.settings.show_prices'),
@@ -104,18 +106,246 @@ class ChatbotSettingForm extends SettingForm
         }
 
         $this
-            ->add('trevora_chatbot_quick_replies', 'textarea', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies'),
-                'attr' => ['rows' => 6],
-                'value' => old('trevora_chatbot_quick_replies', ChatbotHelper::quickRepliesText('en')),
-                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_help')],
+            ->add('trevora_chatbot_cache_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.cache_enabled'),
+                'value' => old('trevora_chatbot_cache_enabled', ChatbotHelper::getSetting('trevora_chatbot_cache_enabled', true)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.cache_enabled_help')],
             ])
-            ->add('trevora_chatbot_quick_replies_ar', 'textarea', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_ar'),
-                'attr' => ['rows' => 6, 'dir' => 'rtl'],
-                'value' => old('trevora_chatbot_quick_replies_ar', ChatbotHelper::quickRepliesText('ar')),
-                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_help')],
+            ->add('trevora_chatbot_cache_ttl_hours', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.cache_ttl'),
+                'value' => old('trevora_chatbot_cache_ttl_hours', ChatbotHelper::getSetting('trevora_chatbot_cache_ttl_hours', 24)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.cache_ttl_help')],
+            ])
+            ->add('trevora_chatbot_ai_daily_cost_cap', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.daily_cost_cap'),
+                'value' => old('trevora_chatbot_ai_daily_cost_cap', ChatbotHelper::getSetting('trevora_chatbot_ai_daily_cost_cap', 0)),
+                'attr' => ['step' => '0.01', 'min' => '0'],
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.cost_cap_help')],
+            ])
+            ->add('trevora_chatbot_ai_monthly_cost_cap', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.monthly_cost_cap'),
+                'value' => old('trevora_chatbot_ai_monthly_cost_cap', ChatbotHelper::getSetting('trevora_chatbot_ai_monthly_cost_cap', 0)),
+                'attr' => ['step' => '0.01', 'min' => '0'],
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.cost_cap_help')],
+            ])
+            ->add('trevora_chatbot_ai_daily_request_cap', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.daily_request_cap'),
+                'value' => old('trevora_chatbot_ai_daily_request_cap', ChatbotHelper::getSetting('trevora_chatbot_ai_daily_request_cap', 0)),
+                'attr' => ['min' => '0'],
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.request_cap_help')],
+            ])
+            ->add('trevora_chatbot_auto_add_mode', 'select', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.auto_add_mode'),
+                'choices' => [
+                    'off' => trans('plugins/trevora-chatbot::chatbot.settings.auto_add_off'),
+                    'review' => trans('plugins/trevora-chatbot::chatbot.settings.auto_add_review'),
+                    'live' => trans('plugins/trevora-chatbot::chatbot.settings.auto_add_live'),
+                ],
+                'selected' => old('trevora_chatbot_auto_add_mode', ChatbotHelper::getSetting('trevora_chatbot_auto_add_mode', 'review')),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.auto_add_help')],
             ]);
+
+        $this
+            ->add('trevora_chatbot_streaming_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.streaming_enabled'),
+                'value' => old('trevora_chatbot_streaming_enabled', ChatbotHelper::getSetting('trevora_chatbot_streaming_enabled', true)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.streaming_enabled_help')],
+            ])
+            ->add('trevora_chatbot_escalation_email_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.escalation_email_enabled'),
+                'value' => old('trevora_chatbot_escalation_email_enabled', ChatbotHelper::getSetting('trevora_chatbot_escalation_email_enabled', true)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.escalation_email_help')],
+            ])
+            ->add('trevora_chatbot_personality_tone', 'select', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.personality_tone'),
+                'choices' => [
+                    'professional' => trans('plugins/trevora-chatbot::chatbot.settings.tone_professional'),
+                    'friendly' => trans('plugins/trevora-chatbot::chatbot.settings.tone_friendly'),
+                    'concise' => trans('plugins/trevora-chatbot::chatbot.settings.tone_concise'),
+                    'sales' => trans('plugins/trevora-chatbot::chatbot.settings.tone_sales'),
+                ],
+                'selected' => old('trevora_chatbot_personality_tone', ChatbotHelper::getSetting('trevora_chatbot_personality_tone', 'professional')),
+            ])
+            ->add('trevora_chatbot_personality_length', 'select', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.personality_length'),
+                'choices' => [
+                    'short' => trans('plugins/trevora-chatbot::chatbot.settings.length_short'),
+                    'medium' => trans('plugins/trevora-chatbot::chatbot.settings.length_medium'),
+                    'detailed' => trans('plugins/trevora-chatbot::chatbot.settings.length_detailed'),
+                ],
+                'selected' => old('trevora_chatbot_personality_length', ChatbotHelper::getSetting('trevora_chatbot_personality_length', 'medium')),
+            ])
+            ->add('trevora_chatbot_personality_emoji', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.personality_emoji'),
+                'value' => old('trevora_chatbot_personality_emoji', ChatbotHelper::getSetting('trevora_chatbot_personality_emoji', false)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.personality_emoji_help')],
+            ])
+            ->add('trevora_chatbot_personality_custom', 'textarea', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.personality_custom'),
+                'value' => old('trevora_chatbot_personality_custom', ChatbotHelper::getSetting('trevora_chatbot_personality_custom', '')),
+                'attr' => ['rows' => 3, 'maxlength' => 1000],
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.personality_custom_help')],
+            ]);
+
+        $bookingDays = ChatbotHelper::getSetting('trevora_chatbot_booking_days', '[1,2,3,4,6,7]');
+        $bookingDays = is_array($bookingDays) ? $bookingDays : (json_decode((string) $bookingDays, true) ?: [1, 2, 3, 4, 6, 7]);
+        $serviceAccountSaved = trim((string) ChatbotHelper::getSetting('trevora_chatbot_google_service_account_json', '')) !== '';
+
+        $this
+            ->add('trevora_chatbot_booking_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_enabled'),
+                'value' => old('trevora_chatbot_booking_enabled', ChatbotHelper::getSetting('trevora_chatbot_booking_enabled', true)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.booking_enabled_help')],
+            ])
+            ->add('trevora_chatbot_booking_duration', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_duration'),
+                'value' => old('trevora_chatbot_booking_duration', ChatbotHelper::getSetting('trevora_chatbot_booking_duration', 30)),
+                'attr' => ['min' => 10, 'max' => 240],
+            ])
+            ->add('trevora_chatbot_booking_timezone', 'text', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_timezone'),
+                'value' => old('trevora_chatbot_booking_timezone', ChatbotHelper::getSetting('trevora_chatbot_booking_timezone', 'Asia/Qatar')),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.booking_timezone_help')],
+            ])
+            ->add('trevora_chatbot_booking_start_hour', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_start_hour'),
+                'value' => old('trevora_chatbot_booking_start_hour', ChatbotHelper::getSetting('trevora_chatbot_booking_start_hour', 9)),
+                'attr' => ['min' => 0, 'max' => 23],
+            ])
+            ->add('trevora_chatbot_booking_end_hour', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_end_hour'),
+                'value' => old('trevora_chatbot_booking_end_hour', ChatbotHelper::getSetting('trevora_chatbot_booking_end_hour', 18)),
+                'attr' => ['min' => 1, 'max' => 24],
+            ])
+            ->add('trevora_chatbot_booking_days', 'multiCheckList', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_days'),
+                'choices' => [
+                    1 => trans('plugins/trevora-chatbot::chatbot.settings.day_monday'),
+                    2 => trans('plugins/trevora-chatbot::chatbot.settings.day_tuesday'),
+                    3 => trans('plugins/trevora-chatbot::chatbot.settings.day_wednesday'),
+                    4 => trans('plugins/trevora-chatbot::chatbot.settings.day_thursday'),
+                    5 => trans('plugins/trevora-chatbot::chatbot.settings.day_friday'),
+                    6 => trans('plugins/trevora-chatbot::chatbot.settings.day_saturday'),
+                    7 => trans('plugins/trevora-chatbot::chatbot.settings.day_sunday'),
+                ],
+                'value' => old('trevora_chatbot_booking_days', array_map('intval', (array) $bookingDays)),
+            ])
+            ->add('trevora_chatbot_booking_lead_hours', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_lead_hours'),
+                'value' => old('trevora_chatbot_booking_lead_hours', ChatbotHelper::getSetting('trevora_chatbot_booking_lead_hours', 2)),
+                'attr' => ['min' => 0, 'max' => 720],
+            ])
+            ->add('trevora_chatbot_booking_reminder_hours', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.booking_reminder_hours'),
+                'value' => old('trevora_chatbot_booking_reminder_hours', ChatbotHelper::getSetting('trevora_chatbot_booking_reminder_hours', 24)),
+                'attr' => ['min' => 1, 'max' => 720],
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.booking_reminder_help')],
+            ])
+            ->add('trevora_chatbot_google_calendar_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.google_calendar_enabled'),
+                'value' => old('trevora_chatbot_google_calendar_enabled', ChatbotHelper::getSetting('trevora_chatbot_google_calendar_enabled', false)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.google_calendar_help')],
+            ])
+            ->add('trevora_chatbot_google_calendar_id', 'text', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.google_calendar_id'),
+                'value' => old('trevora_chatbot_google_calendar_id', ChatbotHelper::getSetting('trevora_chatbot_google_calendar_id', '')),
+            ])
+            ->add('trevora_chatbot_google_service_account_json', 'textarea', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.google_service_account_json'),
+                'value' => '',
+                'attr' => [
+                    'rows' => 4,
+                    'placeholder' => $serviceAccountSaved ? trans('plugins/trevora-chatbot::chatbot.settings.google_service_account_saved') : '',
+                ],
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.google_service_account_help')],
+            ])
+            ->add('trevora_chatbot_qualification_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.qualification_enabled'),
+                'value' => old('trevora_chatbot_qualification_enabled', ChatbotHelper::getSetting('trevora_chatbot_qualification_enabled', true)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.qualification_enabled_help')],
+            ])
+            ->add('trevora_chatbot_handover_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.handover_enabled'),
+                'value' => old('trevora_chatbot_handover_enabled', ChatbotHelper::getSetting('trevora_chatbot_handover_enabled', true)),
+            ])
+            ->add('trevora_chatbot_whatsapp_summary_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.whatsapp_summary_enabled'),
+                'value' => old('trevora_chatbot_whatsapp_summary_enabled', ChatbotHelper::getSetting('trevora_chatbot_whatsapp_summary_enabled', true)),
+            ])
+            ->add('trevora_chatbot_greetings_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.greetings_enabled'),
+                'value' => old('trevora_chatbot_greetings_enabled', ChatbotHelper::getSetting('trevora_chatbot_greetings_enabled', true)),
+            ])
+            ->add('trevora_chatbot_quote_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.quote_enabled'),
+                'value' => old('trevora_chatbot_quote_enabled', ChatbotHelper::getSetting('trevora_chatbot_quote_enabled', false)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.quote_enabled_help')],
+            ])
+            ->add('trevora_chatbot_quote_currency', 'text', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.quote_currency'),
+                'value' => old('trevora_chatbot_quote_currency', ChatbotHelper::getSetting('trevora_chatbot_quote_currency', 'QAR')),
+            ])
+            ->add('trevora_chatbot_quote_note', 'textarea', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.quote_note'),
+                'value' => old('trevora_chatbot_quote_note', ChatbotHelper::getSetting('trevora_chatbot_quote_note', '')),
+                'attr' => ['rows' => 2],
+            ])
+            ->add('trevora_chatbot_voice_input_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.voice_input_enabled'),
+                'value' => old('trevora_chatbot_voice_input_enabled', ChatbotHelper::getSetting('trevora_chatbot_voice_input_enabled', true)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.voice_input_help')],
+            ])
+            ->add('trevora_chatbot_voice_output_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.voice_output_enabled'),
+                'value' => old('trevora_chatbot_voice_output_enabled', ChatbotHelper::getSetting('trevora_chatbot_voice_output_enabled', false)),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.voice_output_help')],
+            ])
+            ->add('trevora_chatbot_history_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.history_enabled'),
+                'value' => old('trevora_chatbot_history_enabled', ChatbotHelper::getSetting('trevora_chatbot_history_enabled', true)),
+            ])
+            ->add('trevora_chatbot_lead_alert_instant', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.lead_alert_instant'),
+                'value' => old('trevora_chatbot_lead_alert_instant', ChatbotHelper::getSetting('trevora_chatbot_lead_alert_instant', true)),
+            ])
+            ->add('trevora_chatbot_lead_digest_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.lead_digest_enabled'),
+                'value' => old('trevora_chatbot_lead_digest_enabled', ChatbotHelper::getSetting('trevora_chatbot_lead_digest_enabled', false)),
+            ])
+            ->add('trevora_chatbot_lead_digest_hour', 'number', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.lead_digest_hour'),
+                'value' => old('trevora_chatbot_lead_digest_hour', ChatbotHelper::getSetting('trevora_chatbot_lead_digest_hour', 9)),
+                'attr' => ['min' => 0, 'max' => 23],
+            ]);
+
+        foreach (\Botble\TrevoraChatbot\Supports\ChatbotLanguages::configured() as $locale) {
+            $languageName = \Botble\TrevoraChatbot\Supports\ChatbotLanguages::name($locale);
+            $dir = \Botble\TrevoraChatbot\Supports\ChatbotLanguages::isRtl($locale) ? 'rtl' : 'ltr';
+
+            $this
+                ->add('trevora_chatbot_welcome_' . $locale, 'textarea', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.welcome_locale', ['language' => $languageName]),
+                    'attr' => ['rows' => 3, 'dir' => $dir],
+                    'value' => old('trevora_chatbot_welcome_' . $locale, \Botble\TrevoraChatbot\Supports\ChatbotLanguages::text($locale, 'welcome')),
+                ])
+                ->add('trevora_chatbot_fallback_' . $locale, 'textarea', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.fallback_locale', ['language' => $languageName]),
+                    'attr' => ['rows' => 3, 'dir' => $dir],
+                    'value' => old('trevora_chatbot_fallback_' . $locale, \Botble\TrevoraChatbot\Supports\ChatbotLanguages::text($locale, 'fallback')),
+                    'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.fallback_help')],
+                ])
+                ->add('trevora_chatbot_placeholder_' . $locale, 'text', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.placeholder_locale', ['language' => $languageName]),
+                    'attr' => ['dir' => $dir],
+                    'value' => old('trevora_chatbot_placeholder_' . $locale, \Botble\TrevoraChatbot\Supports\ChatbotLanguages::text($locale, 'placeholder')),
+                ])
+                ->add('trevora_chatbot_quick_replies_' . $locale, 'textarea', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_locale', ['language' => $languageName]),
+                    'attr' => ['rows' => 5, 'dir' => $dir],
+                    'value' => old('trevora_chatbot_quick_replies_' . $locale, ChatbotHelper::quickRepliesText($locale)),
+                    'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_help')],
+                ]);
+        }
 
         foreach (['basic', 'standard', 'premium'] as $index => $slug) {
             $package = ChatbotHelper::packages()[$index];
@@ -182,15 +412,6 @@ class ChatbotSettingForm extends SettingForm
                 'label' => 'LinkedIn',
                 'value' => old('trevora_chatbot_linkedin', ChatbotHelper::getSetting('trevora_chatbot_linkedin')),
             ])
-            ->add('trevora_chatbot_fallback', 'textarea', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.fallback'),
-                'attr' => ['rows' => 3],
-                'value' => old('trevora_chatbot_fallback', ChatbotHelper::getSetting('trevora_chatbot_fallback')),
-            ])
-            ->add('trevora_chatbot_fallback_ar', 'textarea', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.fallback_ar'),
-                'attr' => ['rows' => 3, 'dir' => 'rtl'],
-                'value' => old('trevora_chatbot_fallback_ar', ChatbotHelper::getSetting('trevora_chatbot_fallback_ar')),
-            ]);
+            ;
     }
 }
