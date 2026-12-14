@@ -19,9 +19,12 @@ class PublicChatbotController extends BaseController
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:1000'],
             'session_id' => ['nullable', 'string', 'max:80'],
+            'history' => ['nullable', 'array', 'max:12'],
+            'history.*.role' => ['nullable', 'string', 'in:user,assistant'],
+            'history.*.text' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $result = $engine->answer($validated['message']);
+        $result = $engine->answer($validated['message'], $validated['history'] ?? []);
 
         if (Schema::hasTable('trevora_chatbot_messages')) {
             try {
@@ -44,6 +47,7 @@ class PublicChatbotController extends BaseController
             'matched' => $result['matched'],
             'suggest_lead' => $result['suggest_lead'],
             'actions' => $result['actions'],
+            'engine' => $result['engine'] ?? 'rules',
         ]);
     }
 
