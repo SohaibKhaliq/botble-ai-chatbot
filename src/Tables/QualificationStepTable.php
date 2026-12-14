@@ -7,9 +7,10 @@ use Botble\Table\Actions\DeleteAction;
 use Botble\Table\Actions\EditAction;
 use Botble\Table\BulkActions\DeleteBulkAction;
 use Botble\Table\Columns\CreatedAtColumn;
+use Botble\Table\Columns\FormattedColumn;
 use Botble\Table\Columns\IdColumn;
 use Botble\Table\Columns\NameColumn;
-use Botble\Table\Columns\StatusColumn;
+use Botble\Table\Columns\YesNoColumn;
 use Botble\TrevoraChatbot\Models\QualificationStep;
 use Botble\TrevoraChatbot\Supports\ChatbotLanguages;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -31,11 +32,16 @@ class QualificationStepTable extends TableAbstract
                 NameColumn::make('order')
                     ->title(trans('plugins/trevora-chatbot::chatbot.order'))
                     ->alignLeft(),
-                NameColumn::make('question')
+                FormattedColumn::make('question')
                     ->title(trans('plugins/trevora-chatbot::chatbot.qualification_question'))
                     ->alignLeft()
-                    ->renderUsing(fn (QualificationStep $step) => $step->questionFor($default, $default)),
-                StatusColumn::make('is_active'),
+                    ->renderUsing(function (FormattedColumn $column) use ($default) {
+                        /** @var QualificationStep $step */
+                        $step = $column->getItem();
+
+                        return e($step->questionFor($default, $default));
+                    }),
+                YesNoColumn::make('is_active'),
                 CreatedAtColumn::make(),
             ])
             ->addBulkActions([
