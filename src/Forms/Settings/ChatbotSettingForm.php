@@ -52,6 +52,29 @@ class ChatbotSettingForm extends SettingForm
                 'label' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_model'),
                 'value' => old('trevora_chatbot_gemini_model', ChatbotHelper::getSetting('trevora_chatbot_gemini_model', 'gemini-3.5-flash-lite')),
                 'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_model_help')],
+            ])
+            ->add('trevora_chatbot_gemini_api_key', 'password', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key'),
+                'value' => '',
+                'attr' => [
+                    'placeholder' => ChatbotHelper::hasSavedGeminiApiKey()
+                        ? trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key_saved')
+                        : trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key_placeholder'),
+                    'autocomplete' => 'new-password',
+                ],
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key_help')],
+            ])
+            ->add('trevora_chatbot_quick_replies', 'textarea', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies'),
+                'attr' => ['rows' => 6],
+                'value' => old('trevora_chatbot_quick_replies', ChatbotHelper::quickRepliesText('en')),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_help')],
+            ])
+            ->add('trevora_chatbot_quick_replies_ar', 'textarea', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_ar'),
+                'attr' => ['rows' => 6, 'dir' => 'rtl'],
+                'value' => old('trevora_chatbot_quick_replies_ar', ChatbotHelper::quickRepliesText('ar')),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies_help')],
             ]);
 
         foreach (['basic', 'standard', 'premium'] as $index => $slug) {
