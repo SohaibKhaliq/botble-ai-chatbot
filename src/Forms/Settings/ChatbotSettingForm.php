@@ -43,27 +43,66 @@ class ChatbotSettingForm extends SettingForm
                 'value' => old('trevora_chatbot_show_prices', ChatbotHelper::getSetting('trevora_chatbot_show_prices', true)),
                 'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.show_prices_help')],
             ])
-            ->add('trevora_chatbot_gemini_enabled', 'onOffCheckbox', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_enabled'),
-                'value' => old('trevora_chatbot_gemini_enabled', ChatbotHelper::getSetting('trevora_chatbot_gemini_enabled', true)),
-                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_enabled_help')],
+            ->add('trevora_chatbot_ai_enabled', 'onOffCheckbox', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_enabled'),
+                'value' => old('trevora_chatbot_ai_enabled', \Botble\TrevoraChatbot\Supports\AiProviders::aiEnabled()),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_enabled_help')],
             ])
-            ->add('trevora_chatbot_gemini_model', 'text', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_model'),
-                'value' => old('trevora_chatbot_gemini_model', ChatbotHelper::getSetting('trevora_chatbot_gemini_model', 'gemini-3.5-flash-lite')),
-                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_model_help')],
-            ])
-            ->add('trevora_chatbot_gemini_api_key', 'password', [
-                'label' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key'),
-                'value' => '',
-                'attr' => [
-                    'placeholder' => ChatbotHelper::hasSavedGeminiApiKey()
-                        ? trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key_saved')
-                        : trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key_placeholder'),
-                    'autocomplete' => 'new-password',
+            ->add('trevora_chatbot_ai_strategy', 'select', [
+                'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_strategy'),
+                'choices' => [
+                    'round_robin' => trans('plugins/trevora-chatbot::chatbot.settings.ai_strategy_round_robin'),
+                    'priority' => trans('plugins/trevora-chatbot::chatbot.settings.ai_strategy_priority'),
                 ],
-                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key_help')],
-            ])
+                'value' => old('trevora_chatbot_ai_strategy', \Botble\TrevoraChatbot\Supports\AiProviders::strategy()),
+                'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_strategy_help')],
+            ]);
+
+        $providerOptions = ['' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_unused')] + \Botble\TrevoraChatbot\Supports\AiProviders::options();
+
+        for ($slot = 1; $slot <= \Botble\TrevoraChatbot\Supports\AiProviders::SLOT_COUNT; $slot++) {
+            $prefix = 'trevora_chatbot_ai_slot_' . $slot . '_';
+            $provider = (string) ChatbotHelper::getSetting($prefix . 'provider', $slot === 1 ? 'gemini' : '');
+            $preset = \Botble\TrevoraChatbot\Supports\AiProviders::preset($provider !== '' ? $provider : 'gemini');
+            $modelDefault = $slot === 1
+                ? (string) ChatbotHelper::getSetting('trevora_chatbot_gemini_model', $preset['default_model'])
+                : $preset['default_model'];
+
+            $this
+                ->add($prefix . 'enabled', 'onOffCheckbox', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_enabled', ['slot' => $slot]),
+                    'value' => old($prefix . 'enabled', ChatbotHelper::getSetting($prefix . 'enabled', $slot === 1)),
+                ])
+                ->add($prefix . 'provider', 'select', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_provider', ['slot' => $slot]),
+                    'choices' => $providerOptions,
+                    'value' => old($prefix . 'provider', $provider),
+                    'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_provider_help')],
+                ])
+                ->add($prefix . 'model', 'text', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_model', ['slot' => $slot]),
+                    'value' => old($prefix . 'model', ChatbotHelper::getSetting($prefix . 'model', $modelDefault)),
+                    'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_model_help')],
+                ])
+                ->add($prefix . 'api_key', 'password', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_api_key', ['slot' => $slot]),
+                    'value' => '',
+                    'attr' => [
+                        'placeholder' => \Botble\TrevoraChatbot\Supports\AiProviders::hasSavedSlotKey($slot) || ($slot === 1 && ChatbotHelper::hasSavedGeminiApiKey())
+                            ? trans('plugins/trevora-chatbot::chatbot.settings.gemini_api_key_saved')
+                            : trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_api_key_placeholder'),
+                        'autocomplete' => 'new-password',
+                    ],
+                    'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_api_key_help')],
+                ])
+                ->add($prefix . 'base_url', 'text', [
+                    'label' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_base_url', ['slot' => $slot]),
+                    'value' => old($prefix . 'base_url', ChatbotHelper::getSetting($prefix . 'base_url', '')),
+                    'help_block' => ['text' => trans('plugins/trevora-chatbot::chatbot.settings.ai_slot_base_url_help')],
+                ]);
+        }
+
+        $this
             ->add('trevora_chatbot_quick_replies', 'textarea', [
                 'label' => trans('plugins/trevora-chatbot::chatbot.settings.quick_replies'),
                 'attr' => ['rows' => 6],
