@@ -25,6 +25,13 @@ class ChatbotSettingController extends SettingController
 
     public function update(ChatbotSettingRequest $request): BaseHttpResponse
     {
-        return $this->performUpdate($request->validated());
+        $data = $request->validated();
+
+        // The API key field is submitted blank to keep the saved key.
+        if (empty($data['trevora_chatbot_gemini_api_key'])) {
+            unset($data['trevora_chatbot_gemini_api_key']);
+        }
+
+        return $this->performUpdate($data);
     }
 }
