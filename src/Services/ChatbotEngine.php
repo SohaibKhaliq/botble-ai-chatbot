@@ -6,21 +6,40 @@ use Botble\TrevoraChatbot\Supports\ChatbotHelper;
 
 class ChatbotEngine
 {
-    public function answer(string $message): array
+    public function answer(string $message, array $history = []): array
     {
         $language = $this->detectLanguage($message);
         $normalized = $this->normalize($message);
         $tokens = $this->tokens($normalized);
 
-        $best = null;
-        $bestScore = 0;
+        $ranked = $this->ranked($normalized, $tokens);
+        $best = $ranked[0]['entry'] ?? null;
+        $bestScore = $ranked[0]['score'] ?? 0;
 
-        foreach (ChatbotHelper::entries() as $entry) {
-            $score = $this->score($normalized, $tokens, $entry);
+        // Gemini answers from the ranked knowledge when configured;
+        // the rule engine below remains the fallback on any API failure.
+        $gemini = app(GeminiChatService::class);
 
-            if ($score > $bestScore) {
-                $bestScore = $score;
-                $best = $entry;
+        if ($gemini->isConfigured()) {
+            $ai = $gemini->answer($message, $history, $language, $ranked);
+
+            if ($ai !== null) {
+                $confident = $ai['confident'] && $bestScore >= 12;
+                $suggestLead = ! $ai['confident']
+                    || in_array($best['category'] ?? '', ['sales', 'pricing'], true)
+                    || in_array($best['name'] ?? '', ['Talk to a human', 'WhatsApp', 'Contact details'], true);
+
+                return [
+                    'answer' => $ai['answer'],
+                    'language' => $language,
+                    'entry_id' => $bestScore >= 12 ? ($best['id'] ?? null) : null,
+                    'entry_name' => $bestScore >= 12 ? ($best['name'] ?? null) : null,
+                    'score' => $bestScore,
+                    'matched' => $confident,
+                    'actions' => $this->actions($language, $suggestLead),
+                    'suggest_lead' => $suggestLead,
+                    'engine' => 'gemini',
+                ];
             }
         }
 
@@ -38,6 +57,7 @@ class ChatbotEngine
                 'matched' => false,
                 'actions' => $this->actions($language, true),
                 'suggest_lead' => true,
+                'engine' => 'rules',
             ];
         }
 
@@ -59,7 +79,30 @@ class ChatbotEngine
             'matched' => true,
             'actions' => $this->actions($language, $suggestLead),
             'suggest_lead' => $suggestLead,
+            'engine' => 'rules',
         ];
+    }
+
+    /**
+     * All entries with a positive score, best first.
+     *
+     * @return array<int, array{entry: array, score: int}>
+     */
+    public function ranked(string $normalized, array $tokens): array
+    {
+        $ranked = [];
+
+        foreach (ChatbotHelper::entries() as $entry) {
+            $score = $this->score($normalized, $tokens, $entry);
+
+            if ($score > 0) {
+                $ranked[] = ['entry' => $entry, 'score' => $score];
+            }
+        }
+
+        usort($ranked, fn (array $a, array $b) => $b['score'] <=> $a['score']);
+
+        return $ranked;
     }
 
     public function detectLanguage(string $message): string
