@@ -1,6 +1,8 @@
 # Botble AI Chatbot
 
-A smart website chatbot plugin for **Botble CMS**, powered by **Google Gemini** and grounded in an admin-editable knowledge base. It answers visitors in **English and Arabic**, quotes your packages, hands over to WhatsApp, and captures leads in the admin panel and by email.
+A smart website chatbot plugin for **Botble CMS**, powered by **any major AI provider** and grounded in an admin-editable knowledge base. It answers visitors in **any Botble language**, quotes your packages, books discovery calls, hands over to WhatsApp or a human, and captures qualified leads in the admin panel and by email.
+
+**Version 2.0.0** adds streaming answers, a self-improving unanswered-questions loop, analytics with cost caps and answer caching, lead qualification, Google Calendar booking with reminders, human handover, proactive greetings, an optional quote builder, voice chat, and knowledge import/export.
 
 Built by [Sohaib Khaliq](https://sohaibkhaliq.com) ([ZentaCode](https://zentacode.com)) and running live on [trevoramedia.com](https://trevoramedia.com).
 
@@ -8,8 +10,20 @@ Built by [Sohaib Khaliq](https://sohaibkhaliq.com) ([ZentaCode](https://zentacod
 
 - **Multi-provider AI answers** — Gemini, ChatGPT (OpenAI), Claude, DeepSeek, Alibaba Qwen, Moonshot Kimi, Zhipu GLM, Groq, OpenRouter, Grok, or any OpenAI-compatible API. Configure up to 4 providers; **round-robin** rotates them per question and fails over automatically, so one dead API never stops the bot. Visitors can ask in their own words, including follow-up questions (last 6 turns of context).
 - **Grounded, not guessing** — Gemini only answers from your knowledge base. If the answer is not there, the bot says so honestly and offers WhatsApp or a lead form instead of inventing facts.
-- **Built-in fallback engine** — a keyword-matching rule engine answers when Gemini is unavailable (no API key, quota, timeout, or model error), so the chat never breaks.
-- **English + Arabic** — automatic language detection by script, full RTL support, Arabic-aware keyword matching (diacritics and definite-article handling).
+- **Built-in fallback engine** — a keyword-matching rule engine answers when AI is unavailable (no API key, quota, timeout, or model error), so the chat never breaks.
+- **Streaming answers** — AI replies appear word by word as they are generated (Server-Sent Events), with automatic fallback to a normal answer if streaming fails.
+- **Any language** — enable any Botble language in Settings. The widget gets a language switcher, knowledge entries gain a keywords/answer field per language, script detection routes visitors automatically (Arabic, Urdu, Cyrillic, CJK and more), RTL is handled, and the AI replies in the visitor's language even before you translate every entry. The admin panel itself ships in English and Arabic.
+- **Self-improving knowledge loop** — questions the bot cannot answer are collected under **Unanswered Questions** with ask counts; add an answer in one click, or let the bot auto-add confident AI answers (review mode keeps them inactive until you approve).
+- **Analytics + cost control** — a dashboard with questions, answer rate, sessions, leads, conversion, cache hits, escalations, bookings, handovers, sentiment, per-day charts and per-provider usage/cost. Daily/monthly cost caps and a daily request cap fall back to the rule engine when reached; repeated questions are served from an answer cache at zero AI cost.
+- **Discovery-call booking** — visitors book a call in the chat (working days/hours, lead time and overlap rules enforced). Confirmation and reminder emails include an ICS file and a Google add-event link; optional **Google Calendar sync** via a service account creates real calendar events with invites.
+- **Lead qualification** — configurable questions (service, budget, timing, goal) asked before lead/booking/handover forms; answers are stored with the lead and emailed to your team.
+- **Human handover** — "Talk to a human" emails the team with the full transcript; reply from the admin panel and the visitor gets your answer by email. Frustrated visitors are detected locally and escalated automatically.
+- **Proactive greetings** — page-specific teaser messages (URL patterns, delay, once per session) invite visitors to chat.
+- **Quote builder (optional)** — visitors build a package estimate from your price list; totals are recomputed on the server. Ships **off** — enable it only when your pricing suits estimates.
+- **Voice chat** — browser speech recognition for voice questions and optional spoken answers, per-language.
+- **Import / export** — move the whole knowledge base as JSON, CSV or TXT (import upserts by entry name).
+- **Bot personality controls** — tone, answer length, emoji toggle and custom instructions, always subordinate to the grounding rules.
+- **Accessible widget** — ARIA dialog/log semantics, labelled controls, keyboard focus trap, visible focus states, reduced-motion support, SVG icons (no emoji icons), chat history restore with a clear-chat button.
 - **Packages & pricing** — three packages with prices and features, editable in admin; a switch turns price quoting on or off instantly.
 - **Lead capture** — inline lead form (name, phone, email, message); leads are stored in admin with status tracking and emailed to your team with reply-to set to the visitor.
 - **Admin-editable everything** — knowledge entries, packages, contact details, working hours, welcome messages, bot name, color, fallback text, Gemini toggle and model. Nothing visitor-facing is hardcoded.
@@ -134,11 +148,37 @@ The plugin ships with Trevora Media's knowledge (services, packages, FAQs) as wo
 
 ### Leads
 
-**Admin → Trevora Chatbot → Chatbot Leads** lists every lead with status (`new`, `contacted`, `closed`). Open a lead to update its status; delete test leads from the row actions. Every lead is also emailed to the lead notification address with the visitor's email as reply-to, and the lead is stored even if mail delivery fails.
+**Admin → Trevora Chatbot → Chatbot Leads** lists every lead with status (`new`, `contacted`, `closed`). Open a lead to update its status; delete test leads from the row actions. Every lead is also emailed to the lead notification address with the visitor's email as reply-to, and the lead is stored even if mail delivery fails. Qualification answers and quote estimates are shown on the lead. Instant alerts can be turned off in Settings, and an optional daily digest email summarizes leads, upcoming bookings, open handovers and top unanswered questions.
+
+### Bookings, handovers and the learning loop
+
+- **Chatbot Bookings** — every discovery call with status (booked/cancelled/completed). Set working days, hours, duration, timezone and reminder lead time in Settings.
+- **Chatbot Handovers** — visitors who asked for a human, with the full transcript. Write a reply in the handover and saving emails it to the visitor.
+- **Unanswered Questions** — questions with no confirmed answer, deduplicated with ask counts. "Add to knowledge base" opens a pre-filled entry; dismiss what you do not want to answer.
+- **Chatbot Analytics** — 7/30/90-day charts and cards, AI usage and cost per provider, cache hits, and your configured caps.
+- **Chatbot Greetings / Qualification Steps / Quote Items** — admin-managed lists for proactive messages, qualification questions and estimator pricing.
+
+### Google Calendar sync (optional)
+
+1. In Google Cloud, create a service account and download its JSON key.
+2. Share your Google Calendar with the service account's email address (permission: make changes to events).
+3. In **Settings → Trevora Chatbot**, enable Google Calendar sync, paste the Calendar ID and the JSON key.
+
+Bookings then create real calendar events with the visitor and your team invited. If sync is off or fails, booking still works: confirmation emails carry an ICS file and a Google add-event link, and reminder emails are sent either way. Reminders and the daily digest run through Laravel's scheduler — make sure `php artisan schedule:run` runs every minute on your server (standard Botble setups already do).
+
+### Import / export
+
+**Knowledge Base → Import / Export** downloads or uploads the full knowledge base:
+
+- **JSON** — `{"entries": [{name, category, priority, order, is_active, keywords: {en: "..."}, answers: {en: "..."}}]}`
+- **CSV** — columns `name,category,priority,order,is_active` plus `keywords_<locale>` / `answer_<locale>` per configured language.
+- **TXT** — labelled blocks (`Name:`, `Keywords (en):`, `Answer (en):`, …) separated by `---`; answer lines may continue over multiple lines.
+
+Import upserts by entry name: existing names are updated, new names are created, rows without a name or a default-language answer are skipped and reported.
 
 ### Permissions
 
-The plugin registers granular permissions (`trevora-chatbot.index/create/edit/destroy/leads/settings`), so you can give staff access to leads without giving them the knowledge base or settings.
+The plugin registers granular permissions the Botble way — `trevora-chatbot.index/create/edit/destroy` for the knowledge base, plus `leads`, `settings`, `unanswered`, `analytics`, `bookings`, `handovers`, `greetings`, `qualification` and `quote` — so you can give staff access to leads or bookings without giving them the knowledge base or settings.
 
 ## How answering works
 
@@ -150,8 +190,12 @@ The plugin registers granular permissions (`trevora-chatbot.index/create/edit/de
 
 Public endpoints (registered under your theme routes, JSON + CSRF protected):
 
-- `POST /trevora-chatbot/ask` — `{ message, session_id, history[] }` → `{ answer, language, matched, suggest_lead, actions[], engine }`
-- `POST /trevora-chatbot/lead` — `{ name, phone, email, message, session_id, page_url }` (phone or email required)
+- `POST /trevora-chatbot/ask` — `{ message, session_id, history[], language, page_url }` → `{ answer, language, matched, suggest_lead, actions[], engine, cached, sentiment, escalated }`
+- `POST /trevora-chatbot/ask/stream` — same payload, answers as Server-Sent Events (`start`, `delta`, `reset`, `final`, `error`)
+- `POST /trevora-chatbot/lead` — `{ name, phone, email, message, session_id, page_url, qualification[] }` (phone or email required)
+- `POST /trevora-chatbot/booking` — `{ name, phone, email, service, starts_at, notes, qualification[] }` → booking with Google add-event link
+- `POST /trevora-chatbot/handover` — `{ name, phone, email, message, transcript[], qualification[] }`
+- `POST /trevora-chatbot/quote` — `{ items: [{id, quantity}], name, phone, email }` → server-priced estimate (only when the quote builder is enabled)
 
 ## Troubleshooting
 
