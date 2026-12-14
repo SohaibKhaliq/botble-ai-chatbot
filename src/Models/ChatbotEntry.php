@@ -13,8 +13,10 @@ class ChatbotEntry extends BaseModel
         'name',
         'category',
         'keywords',
+        'keywords_map',
         'answer_en',
         'answer_ar',
+        'answers',
         'priority',
         'order',
         'is_active',
@@ -24,7 +26,20 @@ class ChatbotEntry extends BaseModel
         'priority' => 'integer',
         'order' => 'integer',
         'is_active' => 'boolean',
+        'answers' => 'array',
+        'keywords_map' => 'array',
     ];
+
+    /** Answer in a locale, falling back to the default locale then English. */
+    public function answerFor(string $locale): string
+    {
+        $answers = is_array($this->answers) ? $this->answers : [];
+
+        return (string) ($answers[$locale]
+            ?? $answers[\Botble\TrevoraChatbot\Supports\ChatbotLanguages::defaultLocale()]
+            ?? $answers['en']
+            ?? $this->answer_en);
+    }
 
     public function scopeActive(Builder $query): Builder
     {
