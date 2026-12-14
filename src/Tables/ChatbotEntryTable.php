@@ -43,6 +43,16 @@ class ChatbotEntryTable extends TableAbstract
 
     public function buttons(): array
     {
-        return $this->addCreateButton(route('trevora-chatbot.create'), 'trevora-chatbot.create');
+        $buttons = $this->addCreateButton(route('trevora-chatbot.create'), 'trevora-chatbot.create');
+
+        if (auth()->user()?->hasPermission('trevora-chatbot.create')) {
+            $buttons['transfer'] = [
+                'link' => route('trevora-chatbot.transfer.import'),
+                'text' => '<i class="ti ti-arrows-exchange"></i> ' . trans('plugins/trevora-chatbot::chatbot.transfer'),
+                'class' => 'btn-outline-primary',
+            ];
+        }
+
+        return $buttons;
     }
 }
