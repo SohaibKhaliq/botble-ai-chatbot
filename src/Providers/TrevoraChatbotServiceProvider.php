@@ -66,6 +66,16 @@ class TrevoraChatbotServiceProvider extends ServiceProvider
                         ->icon('ti ti-mail')
                         ->route('trevora-chatbot.leads.index')
                         ->permissions(['trevora-chatbot.leads'])
+                )
+                ->registerItem(
+                    DashboardMenuItem::make()
+                        ->id('cms-plugins-trevora-chatbot-settings')
+                        ->priority(20)
+                        ->parentId('cms-plugins-trevora-chatbot')
+                        ->name('plugins/trevora-chatbot::chatbot.customize')
+                        ->icon('ti ti-adjustments')
+                        ->route('trevora-chatbot.settings')
+                        ->permissions(['trevora-chatbot.settings'])
                 );
         });
 
