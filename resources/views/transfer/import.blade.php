@@ -26,7 +26,7 @@
                             </select>
                         </div>
                         <button type="submit" class="btn btn-primary">{{ trans('plugins/trevora-chatbot::chatbot.transfer_import_button') }}</button>
-                        <a href="{{ route('trevora-chatbot.index') }}" class="btn btn-outline-secondary">{{ trans('core/base::base.cancel') }}</a>
+                        <a href="{{ route('trevora-chatbot.index') }}" class="btn btn-outline-secondary">{{ trans('core/base::forms.cancel') }}</a>
                     </form>
                 </div>
             </div>
