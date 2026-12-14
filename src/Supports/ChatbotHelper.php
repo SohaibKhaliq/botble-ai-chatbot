@@ -25,6 +25,65 @@ class ChatbotHelper
         return (bool) self::getSetting('trevora_chatbot_show_prices', true);
     }
 
+    /**
+     * Gemini API key: the admin-saved key wins; the GEMINI_API_KEY server
+     * environment variable is the fallback when no key is saved in admin.
+     */
+    public static function geminiApiKey(): string
+    {
+        $saved = trim((string) self::getSetting('trevora_chatbot_gemini_api_key', ''));
+
+        return $saved !== '' ? $saved : trim((string) env('GEMINI_API_KEY', ''));
+    }
+
+    public static function hasSavedGeminiApiKey(): bool
+    {
+        return trim((string) self::getSetting('trevora_chatbot_gemini_api_key', '')) !== '';
+    }
+
+    /**
+     * Quick-reply chips from admin settings ("Label | Message" per line),
+     * falling back to the config defaults when the setting is empty.
+     */
+    public static function quickReplies(string $language = 'en'): array
+    {
+        $settingKey = $language === 'ar' ? 'trevora_chatbot_quick_replies_ar' : 'trevora_chatbot_quick_replies';
+        $text = trim((string) self::getSetting($settingKey, ''));
+
+        if ($text !== '') {
+            $replies = [];
+
+            foreach (preg_split('/\r\n|\r|\n/', $text) as $line) {
+                $parts = array_map('trim', explode('|', $line, 2));
+
+                if (count($parts) === 2 && $parts[0] !== '' && $parts[1] !== '') {
+                    $replies[] = ['label' => $parts[0], 'message' => $parts[1]];
+                }
+            }
+
+            if ($replies) {
+                return $replies;
+            }
+        }
+
+        $configKey = $language === 'ar' ? 'quick_replies_ar' : 'quick_replies';
+
+        return config('plugins.trevora-chatbot.knowledge.' . $configKey, []);
+    }
+
+    /**
+     * Quick replies as editable text for the settings form.
+     */
+    public static function quickRepliesText(string $language = 'en'): string
+    {
+        $lines = array_map(
+            fn (array $reply) => ($reply['label'] ?? '') . ' | ' . ($reply['message'] ?? ''),
+            self::quickReplies($language)
+        );
+
+        return implode("\n", $lines);
+    }
+
     public static function packages(): array
     {
         $packages = [];
@@ -294,8 +353,8 @@ class ChatbotHelper
             'phone' => self::getSetting('trevora_chatbot_phone'),
             'email' => self::getSetting('trevora_chatbot_email'),
             'primaryColor' => self::getSetting('trevora_chatbot_primary_color', '#FFB91D'),
-            'quickReplies' => config('plugins.trevora-chatbot.knowledge.quick_replies', []),
-            'quickRepliesAr' => config('plugins.trevora-chatbot.knowledge.quick_replies_ar', []),
+            'quickReplies' => self::quickReplies('en'),
+            'quickRepliesAr' => self::quickReplies('ar'),
             'csrfToken' => csrf_token(),
         ];
 
