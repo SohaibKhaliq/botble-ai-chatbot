@@ -2,135 +2,129 @@
 
 namespace Botble\TrevoraChatbot\Services;
 
+use Botble\TrevoraChatbot\Services\Ai\AnthropicDriver;
+use Botble\TrevoraChatbot\Services\Ai\GeminiDriver;
+use Botble\TrevoraChatbot\Services\Ai\OpenAiCompatibleDriver;
+use Botble\TrevoraChatbot\Supports\AiProviders;
 use Botble\TrevoraChatbot\Supports\ChatbotHelper;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
-class GeminiChatService
+class AiChatService
 {
-    protected const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
-
-    protected const FALLBACK_MODEL = 'gemini-3.8-flash';
+    protected const COOLDOWN_SECONDS = 300;
 
     public function isConfigured(): bool
     {
-        return (bool) ChatbotHelper::getSetting('trevora_chatbot_gemini_enabled', true)
-            && ChatbotHelper::geminiApiKey() !== '';
+        return AiProviders::aiEnabled() && AiProviders::slots() !== [];
     }
 
     /**
-     * Ask Gemini to answer from the ranked knowledge entries.
-     * Returns ['answer' => string, 'confident' => bool] or null on any failure.
+     * Ask the configured AI providers to answer from the ranked knowledge.
+     * Round-robin rotates the starting provider per request; any failure
+     * falls through to the next provider, so one dead API never stops the bot.
+     * Returns ['answer', 'confident', 'provider'] or null when every provider fails.
      */
     public function answer(string $message, array $history, string $language, array $rankedEntries): ?array
     {
-        $apiKey = ChatbotHelper::geminiApiKey();
+        $slots = AiProviders::slots();
 
-        if ($apiKey === '') {
+        if ($slots === []) {
             return null;
         }
 
-        $model = trim((string) ChatbotHelper::getSetting('trevora_chatbot_gemini_model', 'gemini-3.5-flash-lite'));
+        $system = $this->systemInstruction($language, $rankedEntries);
+        $ordered = $this->orderedSlots($slots);
 
-        if ($model === '') {
-            $model = 'gemini-3.5-flash-lite';
+        foreach ($ordered as $slot) {
+            $text = $this->driver($slot['driver'])->chat($slot, $system, $history, $message);
+            $parsed = $text !== null ? $this->parseAnswer($text) : null;
+
+            if ($parsed !== null) {
+                return $parsed + ['provider' => $slot['provider']];
+            }
+
+            $this->markDown($slot);
+            Log::warning('Trevora chatbot AI provider failed, trying next', [
+                'provider' => $slot['provider'],
+                'slot' => $slot['index'],
+            ]);
         }
 
-        $payload = $this->buildPayload($message, $history, $language, $rankedEntries);
-
-        $result = $this->callModel($model, $apiKey, $payload);
-
-        // A retired or mistyped model id answers 404; retry once on the current Flash model.
-        if ($result === 'model_not_found' && $model !== self::FALLBACK_MODEL) {
-            $result = $this->callModel(self::FALLBACK_MODEL, $apiKey, $payload);
-        }
-
-        return is_array($result) ? $result : null;
+        return null;
     }
 
-    protected function callModel(string $model, string $apiKey, array $payload): array|string|null
+    protected function driver(string $driver): GeminiDriver|OpenAiCompatibleDriver|AnthropicDriver
+    {
+        return match ($driver) {
+            'gemini' => app(GeminiDriver::class),
+            'anthropic' => app(AnthropicDriver::class),
+            default => app(OpenAiCompatibleDriver::class),
+        };
+    }
+
+    /**
+     * Order slots for this request: round-robin rotates the start point,
+     * priority keeps the configured order. Slots in failure cooldown are
+     * skipped unless every slot is cooling down.
+     */
+    protected function orderedSlots(array $slots): array
+    {
+        $count = count($slots);
+        $start = 0;
+
+        if (AiProviders::strategy() === 'round_robin' && $count > 1) {
+            try {
+                $counter = (int) Cache::increment('trevora_chatbot_ai_rr');
+                $start = $counter % $count;
+            } catch (\Throwable) {
+                $start = 0;
+            }
+        }
+
+        $ordered = array_merge(array_slice($slots, $start), array_slice($slots, 0, $start));
+
+        $available = array_values(array_filter($ordered, fn (array $slot) => ! $this->isDown($slot)));
+
+        return $available !== [] ? $available : $ordered;
+    }
+
+    protected function isDown(array $slot): bool
     {
         try {
-            $response = Http::withHeaders([
-                'x-goog-api-key' => $apiKey,
-                'Content-Type' => 'application/json',
-            ])
-                ->connectTimeout(5)
-                ->timeout(15)
-                ->post(sprintf(self::ENDPOINT, $model), $payload);
-        } catch (\Throwable $exception) {
-            Log::warning('Trevora chatbot Gemini request failed', ['error' => $exception->getMessage()]);
-
-            return null;
+            return (bool) Cache::get('trevora_chatbot_ai_down_' . $slot['index'] . '_' . $slot['provider']);
+        } catch (\Throwable) {
+            return false;
         }
+    }
 
-        if ($response->status() === 404) {
-            return 'model_not_found';
+    protected function markDown(array $slot): void
+    {
+        try {
+            Cache::put('trevora_chatbot_ai_down_' . $slot['index'] . '_' . $slot['provider'], true, self::COOLDOWN_SECONDS);
+        } catch (\Throwable) {
+            // Cooldown is best-effort; failover within this request already happened.
         }
+    }
 
-        if (! $response->successful()) {
-            Log::warning('Trevora chatbot Gemini HTTP error', [
-                'status' => $response->status(),
-                'model' => $model,
-            ]);
+    protected function parseAnswer(string $text): ?array
+    {
+        $clean = trim($text);
+        $clean = preg_replace('/^```(?:json)?\s*|\s*```$/', '', $clean);
 
-            return null;
+        $decoded = json_decode((string) $clean, true);
+
+        if (! is_array($decoded) && preg_match('/\{.*\}/s', (string) $clean, $matches)) {
+            $decoded = json_decode($matches[0], true);
         }
-
-        $text = $response->json('candidates.0.content.parts.0.text');
-
-        if (! is_string($text) || trim($text) === '') {
-            Log::warning('Trevora chatbot Gemini empty response', ['model' => $model]);
-
-            return null;
-        }
-
-        $decoded = json_decode(trim($text), true);
 
         if (! is_array($decoded) || ! isset($decoded['answer']) || trim((string) $decoded['answer']) === '') {
-            Log::warning('Trevora chatbot Gemini invalid JSON answer', ['model' => $model]);
-
             return null;
         }
 
         return [
             'answer' => trim((string) $decoded['answer']),
             'confident' => (bool) ($decoded['confident'] ?? false),
-        ];
-    }
-
-    protected function buildPayload(string $message, array $history, string $language, array $rankedEntries): array
-    {
-        $contents = [];
-
-        foreach (array_slice($history, -6) as $turn) {
-            $role = ($turn['role'] ?? '') === 'assistant' ? 'model' : 'user';
-            $text = trim((string) ($turn['text'] ?? ''));
-
-            if ($text === '') {
-                continue;
-            }
-
-            $contents[] = [
-                'role' => $role,
-                'parts' => [['text' => mb_substr($text, 0, 1000)]],
-            ];
-        }
-
-        $contents[] = [
-            'role' => 'user',
-            'parts' => [['text' => $message]],
-        ];
-
-        return [
-            'systemInstruction' => [
-                'parts' => [['text' => $this->systemInstruction($language, $rankedEntries)]],
-            ],
-            'contents' => $contents,
-            'generationConfig' => [
-                'responseMimeType' => 'application/json',
-                'maxOutputTokens' => 700,
-            ],
         ];
     }
 
