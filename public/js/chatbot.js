@@ -155,7 +155,9 @@
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.lang = meta.code;
-        btn.textContent = meta.name;
+        btn.textContent = meta.code.replace('_', '-').toUpperCase();
+        btn.title = meta.name;
+        btn.setAttribute('aria-label', meta.name);
         btn.setAttribute('aria-pressed', meta.code === lang ? 'true' : 'false');
         btn.addEventListener('click', function () { setLang(meta.code); });
         langEl.appendChild(btn);
