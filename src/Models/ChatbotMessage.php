@@ -15,10 +15,19 @@ class ChatbotMessage extends BaseModel
         'matched_entry_id',
         'score',
         'language',
+        'engine',
+        'matched',
+        'sentiment',
+        'escalated',
+        'cached',
+        'page_url',
     ];
 
     protected $casts = [
         'matched_entry_id' => 'integer',
         'score' => 'integer',
+        'matched' => 'boolean',
+        'escalated' => 'boolean',
+        'cached' => 'boolean',
     ];
 }
