@@ -27,9 +27,11 @@ class ChatbotSettingController extends SettingController
     {
         $data = $request->validated();
 
-        // The API key field is submitted blank to keep the saved key.
-        if (empty($data['trevora_chatbot_gemini_api_key'])) {
-            unset($data['trevora_chatbot_gemini_api_key']);
+        // API key fields are submitted blank to keep the saved keys.
+        foreach (array_keys($data) as $key) {
+            if (str_ends_with($key, '_api_key') && empty($data[$key])) {
+                unset($data[$key]);
+            }
         }
 
         return $this->performUpdate($data);
