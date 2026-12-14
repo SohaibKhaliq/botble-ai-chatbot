@@ -41,7 +41,13 @@ class ChatbotEntryController extends BaseController
 
     public function store(ChatbotEntryRequest $request): BaseHttpResponse
     {
-        $entry = ChatbotEntry::query()->create($request->validated());
+        $entry = ChatbotEntry::query()->create($request->entryData());
+
+        if ($request->integer('unanswered_id') > 0) {
+            \Botble\TrevoraChatbot\Models\UnansweredQuestion::query()
+                ->whereKey($request->integer('unanswered_id'))
+                ->update(['status' => 'added', 'entry_id' => $entry->id]);
+        }
 
         event(new CreatedContentEvent('trevora-chatbot-entry', $request, $entry));
 
@@ -62,7 +68,7 @@ class ChatbotEntryController extends BaseController
     {
         event(new BeforeUpdateContentEvent($request, $trevora_chatbot_entry));
 
-        $trevora_chatbot_entry->update($request->validated());
+        $trevora_chatbot_entry->update($request->entryData());
 
         event(new UpdatedContentEvent('trevora-chatbot-entry', $request, $trevora_chatbot_entry));
 
