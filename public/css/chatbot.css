@@ -27,6 +27,22 @@
 .tcb-action{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--tcb-border);background:#fff;color:#111;cursor:pointer}
 .tcb-action-whatsapp{background:#25d366;border-color:#25d366;color:#063b1e}
 .tcb-action-lead{background:var(--tcb-accent);border-color:var(--tcb-accent);color:#111}
+.tcb-action-human{background:#111;border-color:#111;color:#fff}
+.tcb-action-booking{background:var(--tcb-accent);border-color:var(--tcb-accent);color:#111}
+.tcb-action-whatsapp_summary{background:#e9fbef;border-color:#25d366;color:#063b1e}
+.tcb-action-quote{background:#111;border-color:#111;color:#fff}
+.tcb-mic{width:44px;height:44px;border-radius:50%;border:1px solid var(--tcb-border);background:#fff;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.tcb-mic svg{width:19px;height:19px}
+.tcb-mic-on{background:#e5484d;border-color:#e5484d;color:#fff}
+.tcb-voice-toggle,.tcb-clear{width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.tcb-voice-toggle svg,.tcb-clear svg{width:19px;height:19px}
+.tcb-voice-on{background:rgba(255,185,29,.35)}
+.tcb-quote-item{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--tcb-border);border-radius:12px;padding:10px;margin-bottom:8px}
+.tcb-quote-item-text{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#111}
+.tcb-quote-item-text span{color:var(--tcb-muted);font-size:12px}
+.tcb-quote-item label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--tcb-muted)}
+.tcb-quote-item input{width:64px;margin-bottom:0;text-align:center}
+.tcb-quote-total{font-size:14px;color:#111;margin:6px 0 10px}
 .tcb-typing{display:flex;gap:5px;align-items:center;background:#fff;border:1px solid var(--tcb-border);border-radius:16px;border-bottom-left-radius:5px;padding:13px 14px;align-self:flex-start}
 .tcb-typing span{width:7px;height:7px;border-radius:50%;background:#9ca3af;animation:tcb-blink 1.1s infinite}
 .tcb-typing span:nth-child(2){animation-delay:.18s}.tcb-typing span:nth-child(3){animation-delay:.36s}
@@ -37,7 +53,17 @@
 .tcb-lead{background:#fff;border:1px solid var(--tcb-border);border-radius:16px;padding:14px;align-self:stretch}
 .tcb-lead h4{margin:0 0 4px;font-size:15px;color:#111}
 .tcb-lead p{margin:0 0 10px;font-size:13px;color:var(--tcb-muted)}
-.tcb-lead input,.tcb-lead textarea{width:100%;box-sizing:border-box;border:1px solid var(--tcb-border);border-radius:10px;padding:10px 11px;font-size:14px;margin-bottom:8px;font-family:inherit}
+.tcb-lead input,.tcb-lead textarea,.tcb-lead select{width:100%;box-sizing:border-box;border:1px solid var(--tcb-border);border-radius:10px;padding:10px 11px;font-size:14px;margin-bottom:8px;font-family:inherit;background:#fff;color:#111}
+.tcb-lead label{display:block;font-size:12px;font-weight:700;color:var(--tcb-muted);margin-bottom:2px}
+.tcb-teaser{position:fixed;right:20px;bottom:88px;z-index:10000000;max-width:300px;background:#fff;color:#111;border:1px solid var(--tcb-border);border-radius:16px;padding:13px 34px 13px 14px;font-size:14px;line-height:1.45;box-shadow:0 12px 32px rgba(0,0,0,.22);cursor:pointer}
+.tcb-teaser-close{position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;background:transparent;color:#555;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tcb-teaser-close svg{width:15px;height:15px}
+.tcb-qual{display:flex;flex-wrap:wrap;gap:7px;align-self:flex-start;max-width:92%}
+.tcb-qual-option{padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--tcb-border);background:#fff;color:#111;cursor:pointer;font-family:inherit}
+.tcb-qual-option:hover{border-color:var(--tcb-accent)}
+.tcb-qual-skip{color:var(--tcb-muted)}
+.tcb-qual-row{display:flex;gap:7px;flex-basis:100%}
+.tcb-qual-row input{flex:1;min-width:0;border:1px solid var(--tcb-border);border-radius:999px;padding:8px 12px;font-size:13px;font-family:inherit}
 .tcb-lead button{width:100%;border:0;background:var(--tcb-dark);color:#fff;font-weight:800;padding:11px;border-radius:10px;cursor:pointer;font-size:14px}
 .tcb-lead button:disabled{opacity:.55;cursor:wait}
 .tcb-foot{border-top:1px solid var(--tcb-border);background:#fff;padding:10px 12px}
@@ -46,6 +72,16 @@
 .tcb-input:focus{border-color:var(--tcb-accent);box-shadow:0 0 0 3px rgba(255,185,29,.25)}
 .tcb-send{width:44px;height:44px;border-radius:50%;border:0;background:var(--tcb-accent);color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .tcb-send svg{width:19px;height:19px}
+.tcb-send:disabled{opacity:.55;cursor:wait}
 .tcb-powered{text-align:center;font-size:11px;color:#9ca3af;margin-top:8px}
 .tcb-powered strong{color:#6b7280}
 @media (max-width:560px){.tcb-panel{right:8px;left:8px;bottom:8px;width:auto;height:min(92vh,680px)}.tcb-launcher{right:14px;bottom:14px;padding:12px 15px}.tcb-launcher-label{display:none}}
+.tcb-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tcb-lang-select{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 6px;font-size:12px;font-weight:700;cursor:pointer;max-width:130px}
+.tcb-lang-select option{color:#111}
+.tcb-close{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px}
+.tcb-close svg{width:18px;height:18px}
+.tcb-close:hover{background:rgba(255,255,255,.12)}
+.tcb-root button:focus-visible,.tcb-root a:focus-visible,.tcb-root select:focus-visible,.tcb-root input:focus-visible,.tcb-root textarea:focus-visible{outline:2px solid var(--tcb-accent);outline-offset:2px}
+.tcb-lead input:focus,.tcb-lead textarea:focus,.tcb-lead select:focus,.tcb-qual-row input:focus{border-color:var(--tcb-accent);box-shadow:0 0 0 3px rgba(255,185,29,.25);outline:none}
+@media (prefers-reduced-motion:reduce){.tcb-panel.tcb-open{animation:none}.tcb-typing span{animation:none}.tcb-launcher{transition:none}}
