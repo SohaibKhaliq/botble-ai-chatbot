@@ -20,6 +20,7 @@
 
   var lang = 'en';
   var greeted = false;
+  var history = [];
   var sessionId = '';
   try {
     sessionId = sessionStorage.getItem('tcb-session') || '';
@@ -142,19 +143,24 @@
 
     var typing = showTyping();
 
+    var payload = { message: message, session_id: sessionId, history: history.slice(-6) };
+    history.push({ role: 'user', text: message });
+
     fetch(config.askUrl, {
       method: 'POST',
       headers: headers(),
-      body: JSON.stringify({ message: message, session_id: sessionId })
+      body: JSON.stringify(payload)
     })
       .then(function (res) { return res.json(); })
       .then(function (json) {
         typing.remove();
         var data = (json && json.data) || {};
         if (data.language) setLang(data.language);
-        addMessage(data.answer || (lang === 'ar'
+        var answerText = data.answer || (lang === 'ar'
           ? 'عذراً، حدث خطأ. يرجى مراسلتنا على واتساب.'
-          : 'Sorry, something went wrong. Please message us on WhatsApp.'), 'bot');
+          : 'Sorry, something went wrong. Please message us on WhatsApp.');
+        history.push({ role: 'assistant', text: answerText });
+        addMessage(answerText, 'bot');
         addActions(data.actions || []);
         if (data.suggest_lead && !data.matched) showLeadForm();
       })
