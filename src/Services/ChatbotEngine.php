@@ -3,14 +3,33 @@
 namespace Botble\TrevoraChatbot\Services;
 
 use Botble\TrevoraChatbot\Supports\ChatbotHelper;
+use Botble\TrevoraChatbot\Supports\ChatbotLanguages;
+use Botble\TrevoraChatbot\Supports\SentimentDetector;
 
 class ChatbotEngine
 {
-    public function answer(string $message, array $history = []): array
+    public function answer(string $message, array $history = [], ?string $requestedLanguage = null): array
     {
-        $language = $this->detectLanguage($message);
+        return $this->answerInternal($message, $history, $requestedLanguage, null);
+    }
+
+    /**
+     * Streaming answer: $onEvent('delta', text) fires as answer text
+     * arrives, $onEvent('reset', '') clears a failed provider attempt.
+     * The returned array is the final, complete result.
+     */
+    public function answerStreaming(string $message, array $history, ?string $requestedLanguage, callable $onEvent): array
+    {
+        return $this->answerInternal($message, $history, $requestedLanguage, $onEvent);
+    }
+
+    protected function answerInternal(string $message, array $history, ?string $requestedLanguage, ?callable $onEvent): array
+    {
+        $language = ChatbotLanguages::resolve($message, $requestedLanguage);
         $normalized = $this->normalize($message);
         $tokens = $this->tokens($normalized);
+        $localSentiment = SentimentDetector::detect($message, $normalized);
+        $streaming = $onEvent !== null && (bool) ChatbotHelper::getSetting('trevora_chatbot_streaming_enabled', true);
 
         $ranked = $this->ranked($normalized, $tokens);
         $best = $ranked[0]['entry'] ?? null;
@@ -20,9 +39,27 @@ class ChatbotEngine
         // (round-robin with failover); the rule engine below remains the
         // fallback when every provider fails.
         $aiService = app(AiChatService::class);
+        $cache = app(AnswerCache::class);
+        $cacheable = $history === [];
+
+        if ($cacheable && ($cached = $cache->get($normalized, $language)) !== null) {
+            app(AiUsageService::class)->recordCacheHit();
+
+            $result = $this->applyEscalation(array_merge($cached, [
+                'language' => $language,
+                'score' => $bestScore,
+                'cached' => true,
+            ]), $localSentiment['sentiment'], $localSentiment['frustrated']);
+
+            $this->emitFinalDelta($onEvent, $streaming, $result);
+
+            return $result;
+        }
 
         if ($aiService->isConfigured()) {
-            $ai = $aiService->answer($message, $history, $language, $ranked);
+            $ai = $streaming
+                ? $aiService->answerStreaming($message, $history, $language, $ranked, $onEvent)
+                : $aiService->answer($message, $history, $language, $ranked);
 
             if ($ai !== null) {
                 $confident = $ai['confident'] && $bestScore >= 12;
@@ -30,58 +67,89 @@ class ChatbotEngine
                     || in_array($best['category'] ?? '', ['sales', 'pricing'], true)
                     || in_array($best['name'] ?? '', ['Talk to a human', 'WhatsApp', 'Contact details'], true);
 
-                return [
+                $result = [
                     'answer' => $ai['answer'],
                     'language' => $language,
                     'entry_id' => $bestScore >= 12 ? ($best['id'] ?? null) : null,
                     'entry_name' => $bestScore >= 12 ? ($best['name'] ?? null) : null,
                     'score' => $bestScore,
                     'matched' => $confident,
+                    'confident' => (bool) $ai['confident'],
                     'actions' => $this->actions($language, $suggestLead),
                     'suggest_lead' => $suggestLead,
                     'engine' => $ai['provider'] ?? 'ai',
+                    'cached' => false,
+                    'sentiment' => $ai['sentiment'] ?? 'neutral',
+                    'escalated' => false,
                 ];
+
+                if ($ai['confident'] && $bestScore < 12) {
+                    $this->autoAddToKnowledge($message, $language, $ai['answer'], $tokens);
+                }
+
+                if ($cacheable && $ai['confident']) {
+                    $cache->put($normalized, $language, $result);
+                }
+
+                $escalated = $localSentiment['frustrated'] || (($ai['sentiment'] ?? 'neutral') === 'frustrated');
+                $result = $this->applyEscalation($result, $escalated ? 'frustrated' : ($ai['sentiment'] ?? $localSentiment['sentiment']), $escalated);
+
+                if (! $streaming) {
+                    $this->emitFinalDelta($onEvent, false, $result);
+                }
+
+                return $result;
             }
         }
 
         // A single strong keyword phrase is enough; weak token overlap is not.
         if (! $best || $bestScore < 12) {
-            $fallback = $language === 'ar'
-                ? ChatbotHelper::getSetting('trevora_chatbot_fallback_ar')
-                : ChatbotHelper::getSetting('trevora_chatbot_fallback');
+            $fallback = ChatbotLanguages::text($language, 'fallback');
 
-            return [
+            $result = $this->applyEscalation([
                 'answer' => $fallback,
                 'language' => $language,
                 'entry_id' => null,
                 'score' => $bestScore,
                 'matched' => false,
+                'confident' => false,
                 'actions' => $this->actions($language, true),
                 'suggest_lead' => true,
                 'engine' => 'rules',
-            ];
+                'cached' => false,
+                'sentiment' => $localSentiment['sentiment'],
+                'escalated' => false,
+            ], $localSentiment['sentiment'], $localSentiment['frustrated']);
+
+            $this->emitFinalDelta($onEvent, $streaming, $result);
+
+            return $result;
         }
 
-        $raw = $language === 'ar' && ! empty($best['answer_ar'])
-            ? $best['answer_ar']
-            : $best['answer_en'];
-
-        $answer = ChatbotHelper::resolvePlaceholders((string) $raw, $language);
+        $answer = ChatbotHelper::entryAnswer($best, $language);
 
         $suggestLead = in_array($best['category'] ?? '', ['sales', 'pricing'], true)
             || in_array($best['name'] ?? '', ['Talk to a human', 'WhatsApp', 'Contact details'], true);
 
-        return [
+        $result = $this->applyEscalation([
             'answer' => $answer,
             'language' => $language,
             'entry_id' => $best['id'] ?? null,
             'entry_name' => $best['name'] ?? null,
             'score' => $bestScore,
             'matched' => true,
+            'confident' => true,
             'actions' => $this->actions($language, $suggestLead),
             'suggest_lead' => $suggestLead,
             'engine' => 'rules',
-        ];
+            'cached' => false,
+            'sentiment' => $localSentiment['sentiment'],
+            'escalated' => false,
+        ], $localSentiment['sentiment'], $localSentiment['frustrated']);
+
+        $this->emitFinalDelta($onEvent, $streaming, $result);
+
+        return $result;
     }
 
     /**
@@ -108,7 +176,7 @@ class ChatbotEngine
 
     public function detectLanguage(string $message): string
     {
-        return preg_match('/\p{Arabic}/u', $message) ? 'ar' : 'en';
+        return ChatbotLanguages::resolve($message);
     }
 
     public function normalize(string $text): string
@@ -155,7 +223,7 @@ class ChatbotEngine
     protected function score(string $normalized, array $tokens, array $entry): int
     {
         $score = 0;
-        $keywords = array_filter(array_map('trim', explode(',', (string) ($entry['keywords'] ?? ''))));
+        $keywords = array_filter(array_map('trim', explode(',', ChatbotHelper::entryKeywords($entry))));
         $strippedTokens = array_map(fn ($token) => $this->stripArabicArticle($token), $tokens);
 
         foreach ($keywords as $keyword) {
@@ -183,7 +251,7 @@ class ChatbotEngine
         }
 
         // Token overlap with the entry name and keywords (small weight).
-        $haystack = $this->normalize(($entry['name'] ?? '') . ' ' . ($entry['keywords'] ?? ''));
+        $haystack = $this->normalize(($entry['name'] ?? '') . ' ' . ChatbotHelper::entryKeywords($entry));
         $haystackTokens = array_unique(array_map(
             fn ($token) => $this->stripArabicArticle($token),
             explode(' ', $haystack)
@@ -202,35 +270,172 @@ class ChatbotEngine
         return (int) round($score);
     }
 
+    /**
+     * Self-improvement loop: when the AI confidently answers a question
+     * the knowledge base does not cover yet, optionally save the Q&A as a
+     * new entry. "review" saves it inactive for an admin to approve,
+     * "live" activates it immediately, "off" disables the loop.
+     */
+    protected function autoAddToKnowledge(string $message, string $language, string $answer, array $tokens): void
+    {
+        $mode = (string) ChatbotHelper::getSetting('trevora_chatbot_auto_add_mode', 'review');
+
+        if ($mode === 'off' || ! \Illuminate\Support\Facades\Schema::hasTable('trevora_chatbot_entries')) {
+            return;
+        }
+
+        try {
+            $hash = hash('sha256', $this->normalize($message));
+
+            $existing = \Botble\TrevoraChatbot\Models\UnansweredQuestion::query()
+                ->where('question_hash', $hash)
+                ->whereIn('status', ['auto_added', 'added', 'dismissed'])
+                ->exists();
+
+            if ($existing) {
+                return;
+            }
+
+            $keywords = implode(', ', array_slice($tokens, 0, 8));
+
+            $entry = \Botble\TrevoraChatbot\Models\ChatbotEntry::query()->create([
+                'name' => mb_substr(trim($message), 0, 120),
+                'category' => 'auto',
+                'keywords' => $keywords,
+                'keywords_map' => [$language => $keywords],
+                'answer_en' => $language === 'en' ? $answer : '',
+                'answer_ar' => $language === 'ar' ? $answer : null,
+                'answers' => [$language => $answer],
+                'priority' => 0,
+                'order' => 999,
+                'is_active' => $mode === 'live',
+            ]);
+
+            \Botble\TrevoraChatbot\Models\UnansweredQuestion::query()->updateOrCreate(
+                ['question_hash' => $hash],
+                [
+                    'question' => $message,
+                    'language' => $language,
+                    'sample_answer' => $answer,
+                    'status' => 'auto_added',
+                    'entry_id' => $entry->id,
+                    'last_asked_at' => now(),
+                ]
+            );
+        } catch (\Throwable) {
+            // Auto-add must never break the chat.
+        }
+    }
+
+    protected function emitFinalDelta(?callable $onEvent, bool $streaming, array $result): void
+    {
+        // Non-AI paths (cache, rules, streaming disabled) deliver the
+        // complete answer as one delta; AI streaming emits its own deltas.
+        if ($onEvent !== null) {
+            $onEvent('delta', (string) ($result['answer'] ?? ''));
+        }
+    }
+
+    /**
+     * Sentiment escalation: a frustrated visitor gets an empathetic
+     * opening, a prominent human-handover action and the lead form.
+     * The public controller also emails the team (throttled).
+     */
+    protected function applyEscalation(array $result, string $sentiment, bool $escalated): array
+    {
+        $result['sentiment'] = $sentiment;
+        $result['escalated'] = $escalated;
+
+        if (! $escalated) {
+            return $result;
+        }
+
+        $language = (string) ($result['language'] ?? 'en');
+        $ui = ChatbotLanguages::ui($language);
+        $intro = $ui['escalation_intro'] ?? '';
+
+        if ($intro !== '' && ! str_starts_with((string) ($result['answer'] ?? ''), $intro)) {
+            $result['answer'] = $intro . "\n\n" . (string) ($result['answer'] ?? '');
+        }
+
+        $result['suggest_lead'] = true;
+
+        $humanAction = [
+            'label' => $ui['human'] ?? 'Talk to a human',
+            'url' => '#handover',
+            'type' => 'human',
+        ];
+
+        $actions = array_values(array_filter($result['actions'] ?? [], fn ($action) => ($action['type'] ?? '') !== 'human'));
+        array_unshift($actions, $humanAction);
+        $result['actions'] = $actions;
+
+        return $result;
+    }
+
     protected function actions(string $language, bool $suggestLead): array
     {
         $whatsapp = ChatbotHelper::getSetting('trevora_chatbot_whatsapp');
         $phone = ChatbotHelper::getSetting('trevora_chatbot_phone');
         $phoneHref = 'tel:' . preg_replace('/[^0-9+]/', '', (string) $phone);
 
+        $ui = ChatbotLanguages::ui($language);
+
         $actions = [
             [
-                'label' => $language === 'ar' ? 'واتساب' : 'WhatsApp us',
+                'label' => $ui['whatsapp'],
                 'url' => $whatsapp,
                 'type' => 'whatsapp',
             ],
             [
-                'label' => $language === 'ar' ? 'اتصل بنا' : 'Call ' . $phone,
+                'label' => $language === 'ar' ? $ui['call'] : $ui['call'] . ' ' . $phone,
                 'url' => $phoneHref,
                 'type' => 'call',
             ],
             [
-                'label' => $language === 'ar' ? 'استشارة مجانية' : 'Free consultation',
+                'label' => $ui['consultation'],
                 'url' => url('/#contact'),
                 'type' => 'link',
             ],
         ];
 
+        if ((bool) ChatbotHelper::getSetting('trevora_chatbot_booking_enabled', true)) {
+            $actions[] = [
+                'label' => $ui['book_call'],
+                'url' => '#booking',
+                'type' => 'booking',
+            ];
+        }
+
+        if ((bool) ChatbotHelper::getSetting('trevora_chatbot_quote_enabled', false)) {
+            $actions[] = [
+                'label' => $ui['quote'],
+                'url' => '#quote',
+                'type' => 'quote',
+            ];
+        }
+
         if ($suggestLead) {
             $actions[] = [
-                'label' => $language === 'ar' ? 'اترك بياناتي' : 'Leave my details',
+                'label' => $ui['leave_details'],
                 'url' => '#lead',
                 'type' => 'lead',
+            ];
+        }
+
+        if ((bool) ChatbotHelper::getSetting('trevora_chatbot_whatsapp_summary_enabled', true)) {
+            $actions[] = [
+                'label' => $ui['whatsapp_summary'],
+                'url' => '#whatsapp-summary',
+                'type' => 'whatsapp_summary',
+            ];
+        }
+
+        if ((bool) ChatbotHelper::getSetting('trevora_chatbot_handover_enabled', true)) {
+            $actions[] = [
+                'label' => $ui['human'],
+                'url' => '#handover',
+                'type' => 'human',
             ];
         }
 
