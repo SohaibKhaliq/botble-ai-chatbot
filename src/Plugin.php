@@ -39,6 +39,9 @@ class Plugin extends PluginOperationAbstract
             'trevora_chatbot_primary_color',
             'trevora_chatbot_fallback',
             'trevora_chatbot_fallback_ar',
+            'trevora_chatbot_gemini_enabled',
+            'trevora_chatbot_gemini_model',
+            'trevora_chatbot_seeded',
         ]);
     }
 }
